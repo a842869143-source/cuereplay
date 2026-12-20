@@ -1,0 +1,134 @@
+'use strict';
+
+// Optional browser checks. Supply Playwright and a local browser, e.g. BROWSER_CHANNEL=msedge.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('playwright');
+const out = path.resolve(__dirname, '../build/web');
+fs.mkdirSync(out, {recursive:true});
+let base = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../build/CueReplay-Practice.html')).href;
+const problems = [];
+async function check() {
+  const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome', headless:true});
+  try {
+    const page = await browser.newPage({viewport:{width:1440, height:960}, reducedMotion:'reduce'});
+    page.on('pageerror', e => problems.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
+    page.on('request', r => {
+      if (r.url().startsWith('data:')) return;
+      if (!r.url().startsWith(new URL('.', base).href) || r.method() !== 'GET') problems.push(r.url());
+      if (base.startsWith('file:') && r.resourceType() !== 'document') problems.push('Unexpected resource');
+    });
+    await page.addInitScript(() => {
+      // Fake speech and clipboard. Nothing in these tests speaks to user devices.
+      Object.defineProperty(navigator, 'clipboard', {value:{
+        writeText:async t => {
+          if (window.noCopy) throw new Error('denied');
+          window.copied = t;
+        }
+      }});
+      Object.defineProperty(window,'speechSynthesis', {value:{
+        getVoices:() => [{lang:'zh-CN',localService:false}, {lang:'en-US',localService:true}],
+        speak:u => { window.spoken = [u.text, u.voice.localService]; },
+        cancel:() => { window.cancelled = true; },
+      }});
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {value:class {constructor(t){ this.text=t; }}});
+    });
+    const at = selector => page.locator(selector);
+    const click = id => at('#'+id).click();
+    const snap = name => page.screenshot({path:path.join(out, name+'.png')});
+    const layout = async (w,h) => {
+      await page.setViewportSize({width:w,height:h});
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at '+w);
+    };
+    await page.goto(base + '?lang=zh',{waitUntil:'load'});
+    assert.equal(await at('html').getAttribute('lang'), 'zh-CN');
+    assert(await page.evaluate(() => [...document.images].every(im => im.naturalWidth > 0)));
+    assert.equal(await at('button.still').count(), 3);
+    const example = await at('#line').inputValue();
+    assert.match(example,/白箭头/);
+    await click('latin');
+    const chinese = await page.evaluate(() => window.copied);
+    assert(/^[ -~]+$/.test(chinese) && chinese.includes('Simplified Chinese'));
+    await snap('desktop-zh');
+    await at('.still').nth(1).click();
+    assert.equal(await at('.still:visible').count(),1);
+    await page.keyboard.press('Escape');
+    await click('listen');
+    await page.waitForFunction(() => document.querySelector('#notice').textContent.includes('没有可用'));
+    assert.equal(await page.evaluate(() => window.spoken),undefined);
+    await click('language');
+    assert.equal(await at('html').getAttribute('lang'),'en');
+    await snap('desktop-en');
+    await at('#line').fill('Private answer <tag>');
+    await at('#line').press('Enter');
+    assert.deepEqual(await page.evaluate(() => window.spoken),['Private answer <tag>',true]);
+    await click('listen');
+    assert(await page.evaluate(() => window.cancelled));
+    await click('question');
+    const prompt = await page.evaluate(() => window.copied);
+    assert(prompt.includes('CueReplay') && !prompt.includes('Private'));
+    await page.evaluate(() => {window.noCopy = true;});
+    await click('question');
+    assert.equal(await at('#fallback').inputValue(),prompt);
+    assert(await at('#fallback').isVisible());
+    await click('reset');
+    await click('fly');
+    await click('start');
+    await page.waitForTimeout(3200);
+    await snap('gate');
+    await at('#film').waitFor({state:'visible',timeout:8000});
+    assert.equal(await at('#practice').textContent(),'Gate missed');
+    assert(await page.evaluate(() => [...document.querySelectorAll('.still img')].every(im => im.src.startsWith('data:image/jpeg'))));
+    await snap('miss');
+    await click('fly');
+    await page.keyboard.down('ArrowLeft');
+    await page.waitForTimeout(1550);
+    await page.keyboard.up('ArrowLeft');
+    await at('#film').waitFor({state:'visible',timeout:8000});
+    assert.equal(await at('#practice').textContent(),'Gate cleared');
+    await snap('pass');
+    await click('language');
+    await click('reset');
+    assert.equal(await at('#line').inputValue(),example);
+    for (const width of [1024,900,820,610,600,390,360,320]) await layout(width,844);
+    await layout(390,844);
+    await page.evaluate(() => window.scrollTo(0,0));
+    await snap('mobile-zh');
+    await click('fly');
+    await snap('mobile-run');
+    await click('start');
+    const box = await at('#game').boundingBox();
+    await page.mouse.click(box.x+box.width*.3,box.y+box.height*.7);
+    await at('#film').waitFor({state:'visible',timeout:9000});
+    assert.equal(await at('#practice').textContent(),'成功穿过门环');
+    await click('fly'); await click('start');
+    await page.keyboard.press('Escape');
+    assert(await at('#film').isVisible());
+    await click('language');
+    await click('reset');
+    await page.evaluate(() => window.scrollTo(0,0));
+    await snap('mobile-en');
+    await layout(320,640);
+    assert.deepEqual(problems,[]);
+    console.log('PASS practice page, offline policy, locales, layout, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel');
+  } finally { await browser.close(); }
+}
+async function main() {
+  if (base !== '--site') return check();
+  const server = require('node:http').createServer((req,res) => {
+    const file = new URL(req.url,'http://localhost').pathname.slice(1) || 'index.html';
+    const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png'};
+    if (!/^(index\.html|play\.(js|css)|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg))$/.test(file)) {
+      res.writeHead(404); res.end(); return;
+    }
+    res.setHeader('Content-Type',mime[file.split('.').pop()]);
+    res.end(fs.readFileSync(path.resolve(__dirname,'../docs',file)));
+  });
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  base = 'http://127.0.0.1:' + server.address().port + '/';
+  try { await check(); } finally { server.close(); }
+}
+main().catch(e => {console.error(e.message, problems); process.exitCode = 1; });

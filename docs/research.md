@@ -1,0 +1,37 @@
+# Why CueReplay exists · 为什么做听招
+
+**The question to test** is whether someone can recover a missed cue, ask for a single hint, and return to the original task without leaving a live assistant running throughout. A spoken answer and local review are useful separately. The example is playable without Skydive so the two parts can be evaluated independently.
+
+调研截止 2026 年 12 月 20 日。以下是对公开发言、产品说明和开源项目的定性分析。没有联系发帖人，没有做代表性抽样。个别帖子只能证明有人遇到过，不能推断所有 Windows 用户都会遇到，也不能推断他们愿意安装新工具。
+
+## 从反馈到产品决定
+
+| 能核实的信号 | 设计判断 | 仍需验证 |
+| --- | --- | --- |
+| OpenAI 在 12 月 18 日更新 Windows 可用性。官方说明允许打字或说话，Skydive 可以看屏幕并操作应用。[发布说明](https://openai.com/index/meet-skydive/) [帮助中心](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows) | 提供普通可访问的回答框。用户自行发起和终止请求。屏幕只显示几帧时也能问清楚。 | 真实版本能否稳定找到正确的框、输入并按 Enter。 |
+| 一位 Mac 用户公开要求语音回答。另一个项目下有人明确希望在 Windows 使用类似能力。[反馈 #69402](https://github.com/openai/codex/issues/69402) [项目演示与评论](https://www.reddit.com/r/ChatGPT/comments/1ymdzpz/i_made_skydive_talk_back_and_stop_burning_usage/) | 朗读条能脱离复盘板使用。先让用户手工输入试听，再提供可选口令。 | 一直在游戏里的人是否愿意短暂切换输入焦点。 |
+| 有人报告做完任务后，背景音乐仍触发交互。中文社区有用户担心额度消耗，还有针对用量归属的单独请求。[背景音乐个案](https://www.reddit.com/r/OpenAI/comments/1ynzbgh/skydive_usage_consumption_is_scary/) [中文讨论](https://linux.do/t/topic/3389152) [反馈 #69469](https://github.com/openai/codex/issues/69469) | 允许先在本机整理好证据再开 Skydive。持续用麦时提醒，保留手动倒计时。不把麦克风活动换算成钱或额度。 | 能否少开一段会话，以及提醒误报率。没有节省百分比的实测。 |
+| 两条 Windows 报告分别描述粘贴中文后只出现部分笔画、换行后拼音候选条被遮挡。[反馈 #69506](https://github.com/openai/codex/issues/69506) [反馈 #69449](https://github.com/openai/codex/issues/69449) | 中文界面可复制只含 ASCII 字符的英文提问，仍要求用中文回答。专注复盘把原问题完整显示出来，方便口述和核对。 | 这是备用路径。报告没有确认字符损坏，也没有确认根因或适用范围。 |
+| 游戏玩家讨论如何只求一句提示，避免搜索时提前看到解法。另有 Windows 报告提到游戏菜单和实际操控视角时的输入表现不同。[玩家讨论](https://www.reddit.com/r/PlayStation_X/comments/1qa02a7/googling_games_without_ruining_the_fun/) [反馈 #69465](https://github.com/openai/codex/issues/69465) | 默认只问一个观察方向。支持事后复盘、保存不带答案的 PNG。工具不接管鼠标、操作游戏或读取游戏内存。 | “不要剧透”是请求，无法保证模型遵从。事后复盘也可能打断节奏。 |
+| Windows 首发反馈还涉及启动、权限和快捷键故障。[反馈 #69290](https://github.com/openai/codex/issues/69290) [反馈 #69307](https://github.com/openai/codex/issues/69307) [中文启动反馈](https://linux.do/t/topic/3393163) | 用户能先离线试玩、复盘、朗读。快捷键冲突时可更换或关闭。不尝试修改 ChatGPT、注册表权限、证书或游戏限制。 | 启动失败的用户仍需要通过官方渠道解决 Skydive 自身的问题。 |
+
+查看过 [OpenAI 仓库的公开反馈列表](https://github.com/openai/codex/issues?q=is%3Aissue%20skydive%20in%3Atitle%20created%3A%3E%3D2026-12-18)。12 月 20 日的一次查询按上述条件返回 37 条标题。这里用它发现具体问题，不用它估算故障率。直接访问 X 原帖和回复受限，能看到的是 [Techmeme 汇编的公开摘录](https://www.techmeme.com/261215/h1340)，包括双手被占用时的教学场景和游戏演示。没有把摘录当作完整评论串，也没有对 X 做情绪或数量统计。
+
+## 同类工具已经解决了哪些问题
+
+- [Jarvis for Skydive](https://github.com/plazatm/skydive-jarvis-voice) 在 Mac 上已经展示了通过输入条朗读、提醒和空闲停止的工作方式。[Skydive Speech](https://github.com/bdjben/Skydive-Speech) 在 Mac 上观察屏幕中的回答。朗读条本身已有先例。听招用 Windows 桌面语音和自己的输入框，用户可以核对和修改。代价是无法自动读取 Skydive 里已经出现的回答。
+- [Skydive Meter](https://github.com/zacharyol/skydive-meter) 关注 Windows 上的任务时间、用量来源和估算。听招只提供用麦迹象和倒计时。不读取账号、余额、对话或日志，也无法提供准确的额度分解。
+- [OpenGameMate](https://github.com/Remersal/OpenGameMate) 关注边玩边聊。[Steam 游戏录制](https://store.steampowered.com/gamerecording) 和 [Windows Game Bar](https://support.microsoft.com/en-us/accessibility/windows/use-a-screen-reader-to-record-your-screen-with-xbox-game-bar) 已经提供录像路径。听招接收已有录像，也能临时选一个窗口，专门帮用户把刚才几秒里的问题指出来。
+
+这些对照来自公开说明，没有把阅读文档写成对竞品的实机测评。**值得验证的差异**是当一个小提示被大特效抢走注意力时，能否在原来的缓存中圈出位置，找到另一组画面，然后只带着一句话重试。这个过程也适用于教程里的按钮状态、报错提示和需要翻译的字幕。
+
+## 什么结果会让我们改变方向
+
+1. **找回画面。** 先用隔离的合成事件比较固定三帧、全画面和框选。已经看到拥挤区域会明显漏选。[方法与完整负例](validation.md#frame-selection) 下一步看真实授权素材里的手选次数和耗时。若用户总是直接拖动，优先改时间条和缩略图。
+2. **拿到一句话。** 分开记录能否找对框、中文能否正确输入、能否按 Enter、答案是否真的有用。只需反馈这些步骤是否成功。若经常写错位置，默认流程应回到手动填入。
+3. **重试。** 网页只验证交互。练习关里再次通过不能说明真实游戏表现提升。要比较文字提示、语音和短时置顶是否减少打断，需要取得同意后做交叉体验。
+4. **不打扰。** 若提醒在静音、切换设备或进程更新后失真，优先使用手动计时。项目不后台收集这些数据。用户可自愿在 [反馈表](https://github.com/a842869143-source/cuereplay/issues/new/choose) 描述可复现的场景。
+
+## Windows implementation references
+
+[Capture one HWND](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow) · [MediaComposition thumbnails](https://learn.microsoft.com/en-us/uwp/api/windows.media.editing.mediacomposition.getthumbnailsasync) · [Audio session enumeration](https://learn.microsoft.com/en-us/windows/win32/api/audiopolicy/nf-audiopolicy-iaudiosessionmanager2-getsessionenumerator) · [Layered windows](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features)

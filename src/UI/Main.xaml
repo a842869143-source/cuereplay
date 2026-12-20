@@ -1,0 +1,110 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="1152" Height="724" MinWidth="850" MinHeight="535" WindowStartupLocation="CenterScreen" Title="CueReplay">
+  <Grid Name="Root" Background="{DynamicResource Paper}">
+    <Grid.RowDefinitions>
+        <RowDefinition Height="58"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Border Background="{DynamicResource Harbor}">
+      <DockPanel Margin="23,0,18,0">
+        <StackPanel Orientation="Horizontal">
+          <Image Name="Logo" Width="35" Height="35" Margin="0,0,10,0"/>
+          <TextBlock Text="CueReplay" FontFamily="Bahnschrift, Segoe UI" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="White"/>
+          <Border Name="Badge" Margin="24,0,0,0" Padding="10,5" VerticalAlignment="Center" Background="#21475F" CornerRadius="16">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8" Height="8" Fill="#ACCFDC" Name="Signal" VerticalAlignment="Center"/>
+              <TextBlock Name="MicLabel" Margin="8,0,0,0" Foreground="White" FontSize="13" FontWeight="SemiBold"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button Name="Timer" Style="{DynamicResource Ink}"/>
+          <Button Name="Guide" Style="{DynamicResource Nav}" Margin="9,0,0,0"/>
+          <Button Name="Settings" Style="{DynamicResource Nav}"/>
+          <Button Name="Language" Style="{DynamicResource Nav}"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1" Margin="24,0,24,0" Name="Studio">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <DockPanel Name="Headline" Margin="0,19,0,14">
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Button Name="Record" Style="{DynamicResource Primary}" Margin="0,0,8,0"/>
+          <Button Name="Import" Margin="0,0,6,0"/>
+          <Button Name="Blank" Style="{DynamicResource Plain}"/>
+          <Button Name="Return" Style="{DynamicResource Soft}" Visibility="Collapsed"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Name="SceneTitle" Style="{DynamicResource Title}"/>
+          <Border Name="SceneTag" VerticalAlignment="Center" Background="#DDEBF2" CornerRadius="4" Margin="12,1,0,0" Padding="9,4">
+            <TextBlock Name="SceneInfo" FontSize="13" FontWeight="SemiBold" Foreground="#31556F"/>
+          </Border>
+        </StackPanel>
+      </DockPanel>
+      <Grid Grid.Row="1" Name="ImageArea" ClipToBounds="True">
+        <UniformGrid Name="Shots" Rows="1" Margin="-5,0,-5,0"/>
+        <Border Name="EmptyState" Visibility="Collapsed" Background="#E2EEF4" CornerRadius="12">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="650" Margin="12,6">
+            <TextBlock Name="EmptyTitle" Style="{DynamicResource Title}" HorizontalAlignment="Center"/>
+            <TextBlock Name="EmptyText" Margin="0,6,0,12" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Dim}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Button Name="LoadDemo" Margin="0,0,10,0"/>
+              <Button Name="OpenBar" Style="{DynamicResource Primary}"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <Grid Name="Film" Grid.Row="2" Margin="0,13,0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+        <Button Name="Back" FontFamily="Segoe MDL2 Assets" Content="&#xE76B;" Style="{DynamicResource Soft}" Padding="1" Margin="0,0,7,0"/>
+        <Border Grid.Column="1" Background="{DynamicResource Harbor}" CornerRadius="6">
+          <Grid Name="FilmBg" Margin="4" ClipToBounds="True">
+            <UniformGrid Name="Strip" Rows="1" IsHitTestVisible="False" Height="44"/>
+            <Canvas Name="Markers" IsHitTestVisible="False"/>
+            <Border Name="Rail" Background="Transparent" Cursor="Hand" Focusable="True"/>
+          </Grid>
+        </Border>
+        <Button Name="Next" Grid.Column="2" FontFamily="Segoe MDL2 Assets" Content="&#xE76C;" Style="{DynamicResource Soft}" Padding="1" Margin="7,0,0,0"/>
+      </Grid>
+      <DockPanel Name="Tools" Grid.Row="3" Margin="0,5,0,12">
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Button Name="Alternative" Style="{DynamicResource Soft}" Margin="0,0,4,0" Visibility="Collapsed"/>
+          <Button Name="FindArea" Style="{DynamicResource Plain}" Margin="0,0,4,0"/>
+          <Button Name="Undo" Style="{DynamicResource Plain}"/>
+          <Button Name="Edit" Style="{DynamicResource Plain}" Margin="4,0"/>
+          <Button Name="Card" Style="{DynamicResource Plain}" Margin="1,0,5,0"/>
+          <Button Name="Focus" Style="{DynamicResource Soft}"/>
+        </StackPanel>
+        <TextBlock Name="Tip" Style="{DynamicResource Caption}" Margin="0,0,8,0"/>
+      </DockPanel>
+    </Grid>
+    <Border Grid.Row="2" Background="White" BorderBrush="#CBDCE5" BorderThickness="0,1,0,0">
+      <StackPanel Margin="24,0,24,0">
+        <DockPanel Name="ModePanel" Margin="0,15,0,12">
+          <Button Name="Ask" DockPanel.Dock="Right" Style="{DynamicResource Primary}" FontSize="15" Padding="16,9"/>
+          <Button Name="AskLatin" DockPanel.Dock="Right" Style="{DynamicResource Soft}" Margin="0,0,9,0" Padding="11,8" Visibility="Collapsed"/>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Name="Choices"/>
+        </DockPanel>
+        <TextBlock Name="Brief" TextWrapping="Wrap" Margin="0,10,0,0" FontSize="15" Foreground="{DynamicResource Harbor}" Visibility="Collapsed"/>
+        <DockPanel Name="AnswerLine" Margin="0,0,0,7">
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+            <Button Name="Read" Style="{DynamicResource Primary}" Margin="9,0,6,0" MinWidth="105" FontSize="15"/>
+            <Button Name="Bar" MinWidth="98"/>
+          </StackPanel>
+          <TextBlock Name="AnswerLabel" Margin="0,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Harbor}" Visibility="Collapsed"/>
+          <Grid>
+            <TextBox Name="Reply" Style="{DynamicResource Note}" FontSize="18" Height="62" AutomationProperties.Name="CueReplay answer"/>
+            <TextBlock Name="Placeholder" IsHitTestVisible="False" Foreground="#577286" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="14,0"/>
+          </Grid>
+        </DockPanel>
+        <DockPanel Name="Foot" Margin="0,0,0,12">
+          <Button Name="DeleteReply" DockPanel.Dock="Right" Style="{DynamicResource Plain}" Padding="7,4" FontSize="13"/>
+          <Button Name="Pin" DockPanel.Dock="Right" Style="{DynamicResource Plain}" Padding="8,4" FontSize="13"/>
+          <Button Name="CancelVoice" DockPanel.Dock="Right" Style="{DynamicResource Plain}" Padding="8,3" FontSize="13" Visibility="Collapsed"/>
+          <TextBlock Name="Notice" Style="{DynamicResource Caption}" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

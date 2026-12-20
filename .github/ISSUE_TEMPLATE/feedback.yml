@@ -1,0 +1,34 @@
+name: Report a problem or suggest a change
+description: Describe a reproducible moment in English or Chinese. No logs or account details needed.
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen? / 出现在哪一步？
+      options:
+        - Launch or shortcuts / 启动和快捷键
+        - Window capture / 窗口采样
+        - MP4 or screenshots / 视频或截图
+        - Picking, masking or saving frames / 选帧、遮挡、导出
+        - Skydive prompt or reply / 提问与回答
+        - Voice or reminder / 朗读或提醒
+        - Practice page / 练习页
+        - Suggestion / 使用建议
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What were you trying to do? What happened? / 使用目标与实际结果
+      description: Use the practice flight to describe the problem if possible. Keep private information out of this public issue.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: CueReplay version, Windows version and display scale / 版本和显示缩放
+      placeholder: v0.1.0, Windows 11 x64, 150%
+  - type: textarea
+    id: fallback
+    attributes:
+      label: Did the practice example, manual entry or manual scrubbing work? / 使用示例、手动输入或拖动时间条能否解决？

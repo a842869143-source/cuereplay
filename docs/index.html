@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#eff6f9">
+  <title>CueReplay · A Windows companion for Skydive</title>
+  <meta name="description" content="Turn a missed moment into three frames. Read one short answer aloud on Windows, pin it and try again. Play the practice flight in your browser.">
+  <link rel="icon" href="art/Logo.png">
+  <link rel="stylesheet" href="play.css">
+  <script defer src="play.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M9 8h11v13H9zM5 17H3V3h12v2"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-6-6 6 6 6-6M4 16v4h16v-4"/></symbol>
+    <symbol id="win" viewBox="0 0 24 24"><path d="M2 3h9v8H2zM13 3h9v8h-9zM2 13h9v8H2zM13 13h9v8h-9z" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a href="#top" class="logo"><img src="art/Logo.png" width="40" height="40" alt="">CueReplay</a>
+    <nav>
+      <a href="#guide" data-t="guide">Windows guide</a>
+      <a href="https://github.com/a842869143-source/cuereplay">GitHub</a>
+      <button class="lang" id="language">中文</button>
+    </nav>
+  </header>
+  <main class="wrap" id="top">
+    <section class="lead">
+      <div>
+        <h1 data-t="title">What did I miss?</h1>
+        <p data-t="intro">Rewind a window by 12 seconds, ask Skydive about three frames, and hear one tip for your next try.</p>
+      </div>
+      <div class="get">
+        <a class="download" href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><svg><use href="#win"/></svg><span data-t="get">Get CueReplay for Windows</span><svg><use href="#down"/></svg></a>
+        <span><a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay.exe" data-t="exe">Just the EXE</a> · <span data-t="os">Windows x64 · Portable</span></span>
+      </div>
+    </section>
+
+    <section class="deck" aria-labelledby="practice">
+      <div class="cap">
+        <h2 id="practice" data-t="practice">Practice flight</h2>
+        <span id="context" data-t="context">Original example · No screen capture</span>
+        <button class="flight" id="fly"><svg><use href="#play"/></svg><span data-t="try">Try the gate</span></button>
+      </div>
+      <div class="film" id="film">
+        <button class="still" aria-pressed="false"><span><b>A</b><time>−4.80 s</time></span><img src="art/f0.jpg" alt="A"></button>
+        <button class="still" aria-pressed="false"><span><b>B</b><time>−2.00 s</time></span><img src="art/f7.jpg" alt="B"></button>
+        <button class="still" aria-pressed="false"><span><b>C</b><time>0.00 s</time></span><img src="art/f12.jpg" alt="C"></button>
+      </div>
+      <div id="field" hidden>
+        <div class="runway">
+          <canvas id="game" width="1440" height="810" tabindex="0" aria-label="Steer with left and right arrows"></canvas>
+          <div class="tip" id="tip"></div>
+          <button id="start" data-t="start">Start 6-second run</button>
+        </div>
+        <div class="pad"><button id="left" aria-label="Steer left">←</button><span data-t="controls">Steer with arrows or drag across the sky</span><button id="right" aria-label="Steer right">→</button></div>
+      </div>
+      <div class="reply">
+        <div class="prompt">
+          <label for="line" id="replyLabel" data-t="demo">Practice answer · prewritten</label>
+          <div class="copies">
+            <button id="latin" hidden>复制英文提问 · 中文回答</button>
+            <button id="question"><svg><use href="#copy"/></svg><span data-t="question">Copy a question for Skydive</span></button>
+          </div>
+        </div>
+        <div class="speak">
+          <textarea id="line" spellcheck="false" rows="2" maxlength="240" aria-label="CueReplay answer"></textarea>
+          <button class="listen" id="listen"><svg><use href="#speaker"/></svg><span data-t="speak">Hear the tip</span></button>
+        </div>
+        <div class="footer"><span id="notice" role="status" aria-live="polite" data-t="hint">Select a frame to enlarge it. Edit the line or press Enter to read it.</span><button id="reset" data-t="reset">Reset example</button></div>
+        <textarea id="fallback" readonly hidden aria-label="Skydive prompt"></textarea>
+      </div>
+    </section>
+    <noscript>This example needs JavaScript. The Windows app works offline.</noscript>
+    <section class="guide" id="guide">
+      <div>
+        <h2 data-t="guide">Windows guide</h2>
+        <p data-t="voice">Need a spoken reply in another app? Open the floating voice bar. Have Skydive type one short line in the Answer field and press Enter, or paste it yourself.</p>
+        <p data-t="limit">The Windows app can remind you about sustained mic use and wait before speaking. You still need to stop or mute Skydive yourself.</p>
+      </div>
+      <dl>
+        <div><dt><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F8</kbd></dt><dd data-t="h1">Show the voice bar</dd></div>
+        <div><dt><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd></dt><dd data-t="h2">Freeze or open the board</dd></div>
+        <div><dt><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F10</kbd></dt><dd data-t="h3">Replay or stop speech</dd></div>
+      </dl>
+    </section>
+    <section class="details">
+      <details><summary data-t="how">How do I use this with Skydive?</summary><p data-t="use"></p><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows" data-t="official">Skydive setup guide</a></details>
+      <details><summary data-t="files">What if I already have a game clip?</summary><p data-t="video"></p></details>
+      <details><summary data-t="read">What can the companion see?</summary><p data-t="privacy"></p></details>
+      <details><summary data-t="pay">Do I need Skydive to try this?</summary><p data-t="limits"></p></details>
+    </section>
+  </main>
+  <footer class="wrap"><span data-t="independent">Independent open source project. No affiliation with OpenAI.</span><a href="https://github.com/a842869143-source/cuereplay/releases" data-t="releases">Releases and checksums</a></footer>
+  <img src="art/canyon.jpg" id="canyon" alt="" hidden>
+</body>
+</html>

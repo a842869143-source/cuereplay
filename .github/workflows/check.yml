@@ -1,0 +1,48 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Compile portable executable, render layouts and verify the ZIP
+        shell: powershell
+        run: .\build.ps1 -Test -Render -Package
+      - name: Compare frame selection strategies on generated images
+        shell: powershell
+        run: .\build\Checks.exe --study
+
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build one-file version and set up the test runner
+        run: |
+          node --check docs/play.js
+          node tools/offline.cjs
+          npm install --prefix "$RUNNER_TEMP/runner" --no-save --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          echo "NODE_PATH=$RUNNER_TEMP/runner/node_modules" >> "$GITHUB_ENV"
+      - name: Play both outcomes in the offline file
+        run: node tests/web.cjs
+      - name: Play the site build with local assets
+        run: node tests/web.cjs --site
+      - name: Save synthetic practice screenshots
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: practice-layouts
+          path: build/web/*.png
+          retention-days: 5
+          if-no-files-found: ignore

@@ -1,0 +1,8 @@
+/build/
+/.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+__pycache__/
+node_modules/

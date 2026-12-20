@@ -1,0 +1,49 @@
+# What was tested
+
+Evidence for CueReplay 0.1.0, December 2026. The app uses an ordinary Windows text field as a handoff. **No live Skydive task was run for this release.** The results below cover the local components, not successful interaction with a particular account, game, or Skydive version.
+
+## Frame selection
+
+A question behind the design was whether a user can retrieve a brief warning when a much larger part of the picture is moving. The [experiment](../tests/Study.cs) places one colored event into a 48-frame synthetic sequence. It sweeps all internal positions for events lasting one, two and four samples. There are 46 + 45 + 43 = 134 placements per row. A hit means that at least one displayed frame contains a marked event time. It says nothing about whether a human or a model understood it.
+
+| Synthetic fixture | Fixed start, middle, end | First global algorithm | Current default | Marked area, first pick | Marked area, any of up to 3 picks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Large flash | 7 | 129 | 134 | 134 | 134 |
+| Small banner | 7 | 67 | 134 | 134 | 134 |
+| Banner with motion elsewhere | 7 | 61 | 134 | 134 | 134 |
+| Competing flash plus motion | 7 | 13 | 13 | 134 | 134 |
+| Tiny indicator | 7 | 16 | 18 | 134 | 134 |
+| Second alert in the same place | 7 | 4 | 4 | 4 | 134 |
+| Busy corner with six states | 7 | 0 | 0 | 0 | 34 |
+
+These are local Windows results. The first six fixtures informed development. The busy corner was added after the selection rules were fixed. Each marked box is supplied in advance and contains the event. The last column gives the user more than one opportunity. It is an upper bound for browsing the suggestions. The rows reuse images and placements. They are neither independent user trials nor measured accuracy on games.
+
+- The original selector combined mean RGB differences with frame spacing. A brief, small banner could lose to an unrelated flash.
+- The current selector keeps the last frame and scores earlier pairs. It also checks a 2×2 patch on a 24×14 color grid against both ends and reduces the spacing preference on near-static scenes.
+- **Find a change** applies the same ranking to a user-selected region of the masked preview. **Next change** can show up to two other states with high minimum color distance to already seen states. It intentionally skips near duplicates.
+- In the busy corner, checking every suggestion still missed **100 of 134** placements. Use the filmstrip. No algorithm can recover events that happened between captured frames.
+
+Reproduce after `.\build.ps1 -Test` with `.\build\Checks.exe --study`. No recordings, accounts, external model calls or GPU benchmark are involved.
+
+## Windows checks
+
+| Check | Evidence | Boundary |
+| --- | --- | --- |
+| Core logic and WPF | `.\build.ps1 -Test -Render` passed 73 assertions. The checks include ordered frame choices, timers, stale and unknown mic state, speech cancellation, localized prompts, region search, undo, masks and PNG pixel comparisons. | Layout renders at 1140×666 and 844×504 logical units, including a 150% render. Real mixed-DPI desktops may differ. |
+| MP4 | `-Clips` passed six checks using 5 s and 20 s H.264 clips generated with FFmpeg. The shorter file yielded 20 frames. The longer one yielded a ten-frame overview and 48 samples for either a 12 s excerpt or a whole-clip pass. | Clip labels show requested sample times. Windows chooses nearby decoded frames. Other codecs, rotation, protected files and HDR have no coverage here. |
+| Graphics capture | A separate development probe captured its own changing Windows Forms window. A short run saw a 320 to 360 pixel width change. A 14.8 s run on a 960 to 1000 pixel wide window retained 45 samples from about 3.06 s to 14.74 s. Peak process working set was about 106 MiB including the source window. | A fully off-screen source initially produced black pixels. The probe was rerun on a visible window without activation. There was no capture of a user's applications. No general performance guarantee follows. |
+| Local speech and session ownership | The Windows development probe produced nonempty English and Chinese WAVs in memory. A silent test on a playback endpoint identified its own process and rejected an empty set of owners. Capture endpoints were enumerated without reading samples. | The ownership test used a render stream. Positive detection of actual Skydive microphone use and audible quality on speakers remain untested. |
+| Windows interaction | A development probe registered and released the three default shortcuts, checked the no-activate layered caption flags, wrote through a WPF accessibility peer, raised Enter, and invoked the same cleanup method used on lock. | This tests our own UI path. It does not verify an external agent's ability to select the right field. |
+
+The opt-in desktop probes were run on development builds. The later prompt, region and export changes are covered by the core checks. CI runs the portable build, core checks and generated-image comparison. Desktop probes are opt-in because they require an interactive desktop and audio services.
+
+## Browser checks
+
+[Browser tests](../tests/web.cjs) exercise the one-file HTML and the static site using generated canyon art. They cover a failed flight, keyboard and pointer success, retry and cancel, language switching, zoom, viewport widths down to 320 px and question copying. Speech and the clipboard are simulated. The test verifies that a remote-only Chinese voice is rejected. It does not measure browser voice quality. See [CI runs](https://github.com/a842869143-source/cuereplay/actions/workflows/check.yml) for the result on each revision.
+
+## Optional hands-on check with Skydive
+
+1. Use only the original example on an otherwise clear desktop. Close private material on all displays. Start a Skydive session only if you have access and understand its usage terms.
+2. Select **One hint**, copy and check the visible question. Paste it in Skydive. Watch for an answer in the CueReplay field. If it starts typing anywhere else, stop it.
+3. Note whether it could locate the field, enter a short sentence and submit it. If needed, enter a line yourself. Stop Skydive. Check the mic badge independently of the task status.
+4. Pin or replay the line and try the practice flight. Report only which steps worked and your app version. Do not include any personal screen, transcript, log or account data.

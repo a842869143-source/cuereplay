@@ -1,0 +1,31 @@
+听招 CueReplay 0.1.0   |   Windows x64   |   中文 / English
+
+先试一次，不用登录
+1. 运行 CueReplay.exe。打开时只有原创示例，不会自动捕获屏幕。点「朗读」试听。
+2. 在浏览器里打开同目录的 CueReplay-Practice.html。点「挑战门环」，先不操作，看看哪一帧开始出错。再飞一次，门环变黄时按住左方向键。
+3. 想用自己的画面，可以导入本机 MP4 或截图。也可以在听招里选取练习网页的窗口，点「开始采样」，飞完按 Ctrl+Alt+F9 定格。
+4. 点 A、B 或 C 并拖动时间条换帧。错过小提示时，点「框选找变化」，用黄框圈住提示的位置。要遮挡隐私，请另用「遮挡」画黑框，逐帧确认。保存 PNG 时默认只分享问题，勾选后才附带回答。
+
+让 Skydive 参与
+先收起所有显示器上的隐私内容。选择一个问题并点「复制给 Skydive」。如果中文输入显示异常，选「复制英文提问 · 中文回答」。自己打开 ChatGPT 里的 Skydive，粘贴并核对问题后再提交。也可在「专注复盘」里口述请求，明确只在听招回答框写一句话并按 Enter。必要时自己填入。听招不会读取聊天或替你发送问题。
+
+Ctrl+Alt+F8    呼出悬浮朗读条，选中回答
+Ctrl+Alt+F9    定格或返回复盘板
+Ctrl+Alt+F10   重听、停止朗读或取消等待
+
+如果检测到 Skydive 仍在用麦，最多等待 30 秒。戴耳机后可选「立即播放」。在 Skydive 内自己点停止或静音，用麦状态和提醒不能确认是否仍在监听或消耗额度。仅在允许采样的应用中使用。
+
+English
+
+1. Run CueReplay.exe and try Read aloud on the built-in example. No capture starts on launch.
+2. Open CueReplay-Practice.html in a browser. Try the gate without steering. Try again and hold Left when the gate turns amber. The replies are prewritten.
+3. Import a local MP4, JPEG or PNG. Or choose the practice window, start buffering, fly and press Ctrl+Alt+F9. Select A, B or C and scrub the filmstrip. To find a missed alert, click Find a change and draw around its location. Use a separate black mask to cover private details. PNGs show the question unless you opt into including the reply.
+4. Close sensitive material on all displays. Copy a question and start Skydive in ChatGPT yourself. Paste it, check it and send it. Ask Skydive to put one short answer in CueReplay and press Enter. You can also type or paste the answer yourself. End the task in Skydive when done.
+
+Ctrl+Alt+F8 opens the voice bar. Ctrl+Alt+F9 freezes or returns to the board. Ctrl+Alt+F10 repeats or cancels speech. Press Esc to hide the bar.
+
+Windows mic status is a hint. Playback can wait up to 30 seconds. Choose Play now with headphones. Reminders cannot mute Skydive, stop tasks or measure usage. Use only where capture is allowed.
+
+Portable unsigned build. Windows 11 x64 with .NET Framework 4.8 recommended. Independent open source project. No affiliation with OpenAI. Skydive availability and usage terms are separate.
+
+https://github.com/a842869143-source/cuereplay
