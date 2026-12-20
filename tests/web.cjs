@@ -45,14 +45,28 @@ async function check() {
     };
     await page.goto(base + '?lang=zh',{waitUntil:'load'});
     assert.equal(await at('html').getAttribute('lang'), 'zh-CN');
+    const distinctGlyphs = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = '40px ' + getComputedStyle(document.querySelector('h1')).fontFamily;
+      const sample = text => {
+        ctx.clearRect(0,0,64,64);
+        ctx.fillText(text,4,46);
+        return canvas.toDataURL();
+      };
+      return new Set(['中','文','听','招'].map(sample)).size;
+    });
+    assert.equal(distinctGlyphs,4,'Test browser needs a local Chinese font to render the Chinese UI');
     assert(await page.evaluate(() => [...document.images].every(im => im.naturalWidth > 0)));
     assert.equal(await at('button.still').count(), 3);
     const example = await at('#line').inputValue();
     assert.match(example,/白箭头/);
+    await snap('desktop-zh');
     await click('latin');
     const chinese = await page.evaluate(() => window.copied);
     assert(/^[ -~]+$/.test(chinese) && chinese.includes('Simplified Chinese'));
-    await snap('desktop-zh');
     await at('.still').nth(1).click();
     assert.equal(await at('.still:visible').count(),1);
     await page.keyboard.press('Escape');

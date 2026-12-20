@@ -31,7 +31,7 @@ node tests/web.cjs
 node tests/web.cjs --site
 ```
 
-Set `$env:BROWSER_CHANNEL = 'msedge'` to use Edge. The second run uses a temporary loopback server with an allowlist of site assets. Tests replace the clipboard and speech interfaces before loading the exercise.
+Set `$env:BROWSER_CHANNEL = 'msedge'` to use Edge. Browser tests require an installed Simplified Chinese font, such as Microsoft YaHei or Noto Sans CJK SC. The second run uses a temporary loopback server with an allowlist of site assets. Tests replace the clipboard and speech interfaces before loading the exercise.
 
 ## Source map
 

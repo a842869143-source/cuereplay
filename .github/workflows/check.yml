@@ -34,6 +34,11 @@ jobs:
           node tools/offline.cjs
           npm install --prefix "$RUNNER_TEMP/runner" --no-save --ignore-scripts --no-audit --no-fund playwright@1.62.1
           echo "NODE_PATH=$RUNNER_TEMP/runner/node_modules" >> "$GITHUB_ENV"
+      - name: Provide local Simplified Chinese fonts for Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match 'Noto Sans CJK SC'
       - name: Play both outcomes in the offline file
         run: node tests/web.cjs
       - name: Play the site build with local assets
