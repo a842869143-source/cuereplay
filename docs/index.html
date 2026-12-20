@@ -4,8 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#eff6f9">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f9f8f4">
+  <meta property="og:title" content="CueReplay · Replay and voice for Skydive">
+  <meta property="og:description" content="Catch what you missed. Replay 12 seconds in three frames and hear a hint as you try again.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://a842869143-source.github.io/cuereplay/">
+  <meta property="og:image" content="https://a842869143-source.github.io/cuereplay/brand/compact-dusk.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image:alt" content="CueReplay. A jet approaches a glowing gate above a fjord at sunset.">
   <title>CueReplay · A Windows companion for Skydive</title>
   <meta name="description" content="Turn a missed moment into three frames. Read one short answer aloud on Windows, pin it and try again. Play the practice flight in your browser.">
   <link rel="icon" href="art/Logo.png">
@@ -20,31 +29,47 @@
     <symbol id="copy" viewBox="0 0 24 24"><path d="M9 8h11v13H9zM5 17H3V3h12v2"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-6-6 6 6 6-6M4 16v4h16v-4"/></symbol>
     <symbol id="win" viewBox="0 0 24 24"><path d="M2 3h9v8H2zM13 3h9v8h-9zM2 13h9v8H2zM13 13h9v8h-9z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></symbol>
+    <symbol id="away" viewBox="0 0 24 24"><path d="M5 19 18.5 5.5M6 5h13v13"/></symbol>
+    <symbol id="frames" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M9 4v5m6-5v5M9 15v5m6-5v5"/></symbol>
   </svg>
-  <header class="wrap">
-    <a href="#top" class="logo"><img src="art/Logo.png" width="40" height="40" alt="">CueReplay</a>
+  <header class="wrap" id="top">
+    <a href="#top" class="logo">
+      <svg class="mark" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M16 22a36 36 0 1 1 14 55" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+        <path d="M7 6v26h27z" fill="currentColor"/>
+        <path d="M35 27l29 17-29 17z" fill="var(--cue)"/>
+        <path d="M6 51v9m10-16v23m10-19v13" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      CueReplay
+    </a>
     <nav>
       <a href="#guide" data-t="guide">Windows guide</a>
-      <a href="https://github.com/a842869143-source/cuereplay">GitHub</a>
-      <button class="lang" id="language">中文</button>
+      <a class="repo" href="https://github.com/a842869143-source/cuereplay">GitHub<svg aria-hidden="true"><use href="#away"/></svg></a>
+      <div class="settings">
+        <button id="theme" aria-label="Switch to dark theme"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+        <button class="lang" id="language">中文</button>
+      </div>
     </nav>
   </header>
-  <main class="wrap" id="top">
+  <main class="wrap">
     <section class="lead">
-      <div>
-        <h1 data-t="title">What did I miss?</h1>
-        <p data-t="intro">Rewind a window by 12 seconds, ask Skydive about three frames, and hear one tip for your next try.</p>
-      </div>
-      <div class="get">
-        <a class="download" href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><svg><use href="#win"/></svg><span data-t="get">Get CueReplay for Windows</span><svg><use href="#down"/></svg></a>
-        <span><a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay.exe" data-t="exe">Just the EXE</a> · <span data-t="os">Windows x64 · Portable</span></span>
+      <div class="pitch">
+        <h1><span data-t="title">Catch what</span> <span data-t="second">you missed.</span></h1>
+        <p><span data-t="intro">Replay 12 seconds in three frames.</span> <span data-t="explain">Ask Skydive for one hint and hear it as you try again.</span></p>
+        <div class="actions">
+          <a class="download" href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg><span data-t="get">Get Windows app</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+          <button id="launch"><svg aria-hidden="true"><use href="#play"/></svg><span data-t="launch">Play demo</span></button>
+        </div>
       </div>
     </section>
 
     <section class="deck" aria-labelledby="practice">
       <div class="cap">
+        <svg aria-hidden="true"><use href="#frames"/></svg>
         <h2 id="practice" data-t="practice">Practice flight</h2>
-        <span id="context" data-t="context">Original example · No screen capture</span>
+        <span id="context" data-t="context">Sample scene · No screen capture</span>
         <button class="flight" id="fly"><svg><use href="#play"/></svg><span data-t="try">Try the gate</span></button>
       </div>
       <div class="film" id="film">
@@ -80,8 +105,9 @@
     <section class="guide" id="guide">
       <div>
         <h2 data-t="guide">Windows guide</h2>
-        <p data-t="voice">Need a spoken reply in another app? Open the floating voice bar. Have Skydive type one short line in the Answer field and press Enter, or paste it yourself.</p>
+        <p data-t="voice">Need a spoken reply in another app? Open the floating voice bar. Paste one short line into the Answer field and press Enter. You can also ask Skydive to type it there. That live handoff is unverified.</p>
         <p data-t="limit">The Windows app can remind you about sustained mic use and wait before speaking. You still need to stop or mute Skydive yourself.</p>
+        <p class="options"><span data-t="os">Portable · Windows x64</span><a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay.exe" data-t="exe">EXE only</a><a data-t="more" id="more" href="https://github.com/a842869143-source/cuereplay/blob/main/docs/guide.md">Full guide</a></p>
       </div>
       <dl>
         <div><dt><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F8</kbd></dt><dd data-t="h1">Show the voice bar</dd></div>
@@ -90,6 +116,7 @@
       </dl>
     </section>
     <section class="details">
+      <h2 data-t="faq">Common questions</h2>
       <details><summary data-t="how">How do I use this with Skydive?</summary><p data-t="use"></p><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows" data-t="official">Skydive setup guide</a></details>
       <details><summary data-t="files">What if I already have a game clip?</summary><p data-t="video"></p></details>
       <details><summary data-t="read">What can the companion see?</summary><p data-t="privacy"></p></details>

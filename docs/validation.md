@@ -39,9 +39,9 @@ The desktop probes were rerun locally after the prompt, region and export change
 
 ## Browser checks
 
-Manual review of the first CI screenshots caught missing Chinese glyphs on the Linux runner even though the text assertions passed. The browser job now installs a CJK font on that runner and verifies four distinct rendered glyphs before running the exercise. The page itself uses local system fonts.
+Manual review of the first CI screenshots caught missing Chinese glyphs on the Linux runner even though the text assertions passed. The browser job now installs a CJK font on that runner and verifies four distinct rendered glyphs before running the exercise. The site bundles the Latin subset of Outfit. Chinese text uses installed system fonts. The [font license](credits.md#fonts) also travels inside the one-file build.
 
-[Browser tests](../tests/web.cjs) exercise the one-file HTML and the static site using generated canyon art. They cover a failed flight, keyboard and pointer success, retry and cancel, language switching, zoom, viewport widths down to 320 px and question copying. Speech and the clipboard are simulated. The test verifies that a remote-only Chinese voice is rejected. It does not measure browser voice quality. See [CI runs](https://github.com/a842869143-source/cuereplay/actions/workflows/check.yml) for the result on each revision.
+[Browser tests](../tests/web.cjs) exercise the one-file HTML and the static site using generated canyon art. They cover a failed flight, keyboard and pointer success, retry and cancel, language switching, automatic and manual day/night themes, zoom, viewport widths down to 320 px, button clipping and question copying. Speech and the clipboard are simulated. The test verifies that a remote-only Chinese voice is rejected. It does not measure browser voice quality. See [CI runs](https://github.com/a842869143-source/cuereplay/actions/workflows/check.yml) for the result on each revision.
 
 ## Optional hands-on check with Skydive
 

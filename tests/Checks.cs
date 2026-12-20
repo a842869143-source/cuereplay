@@ -38,6 +38,14 @@ namespace CueReplay
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.Resources = UI.Load<ResourceDictionary>("Theme.xaml");
                 if (args.Contains("--windows")) return TestNative();
+                if (args.Contains("--walkthrough"))
+                {
+                    var tour = new Studio(new Preferences { Chinese = false });
+                    app.MainWindow = tour.Main;
+                    tour.Walkthrough();
+                    tour.Main.Close();
+                    return 0;
+                }
                 TestTiming();
                 TestImages();
                 TestText();

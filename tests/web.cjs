@@ -13,7 +13,7 @@ const problems = [];
 async function check() {
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome', headless:true});
   try {
-    const page = await browser.newPage({viewport:{width:1440, height:960}, reducedMotion:'reduce'});
+    const page = await browser.newPage({viewport:{width:1440, height:960}, reducedMotion:'reduce', colorScheme:'light'});
     page.on('pageerror', e => problems.push(e.message));
     page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
     page.on('request', r => {
@@ -39,9 +39,15 @@ async function check() {
     const at = selector => page.locator(selector);
     const click = id => at('#'+id).click();
     const snap = name => page.screenshot({path:path.join(out, name+'.png')});
+    const widths = [1440,1280,1121,1081,1024,901,900,820,768,691,690,575,420,396,390,360,351,320];
     const layout = async (w,h) => {
       await page.setViewportSize({width:w,height:h});
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at '+w);
+      assert(await page.evaluate(() => {
+        const lead = document.querySelector('.lead').getBoundingClientRect();
+        const buttons = [...document.querySelectorAll('.actions > *')].map(b => b.getBoundingClientRect());
+        return document.documentElement.scrollWidth <= innerWidth &&
+          buttons.every(b => b.left >= lead.left + 8 && b.right <= lead.right - 8 && b.bottom < lead.bottom);
+      }), 'Overflow or clipped hero actions at '+w);
     };
     await page.goto(base + '?lang=zh',{waitUntil:'load'});
     assert.equal(await at('html').getAttribute('lang'), 'zh-CN');
@@ -63,7 +69,27 @@ async function check() {
     assert.equal(await at('button.still').count(), 3);
     const example = await at('#line').inputValue();
     assert.match(example,/白箭头/);
+    const artwork = () => at('.lead').evaluate(el => {
+      const css = getComputedStyle(el, '::before').backgroundImage;
+      return /url\("([^"]+)"\)/.exec(css)?.[1];
+    });
+    const daylight = await artwork();
+    assert(daylight);
+    assert.equal(await at('html').getAttribute('data-theme'),'light');
+    assert(await page.evaluate(() => document.fonts.check('800 60px Outfit')));
     await snap('desktop-zh');
+    await page.emulateMedia({colorScheme:'dark'});
+    await at('html[data-theme=dark]').waitFor({timeout:3000});
+    assert.notEqual(daylight,await artwork());
+    await snap('dark-zh');
+    await click('theme');
+    assert.equal(await at('html').getAttribute('data-theme'),'light');
+    assert.equal(daylight,await artwork());
+    await click('launch');
+    assert(await at('#start').isVisible());
+    await page.keyboard.press('Escape');
+    assert(await at('#film').isVisible());
+    await page.evaluate(() => window.scrollTo(0,0));
     await click('latin');
     const chinese = await page.evaluate(() => window.copied);
     assert(/^[ -~]+$/.test(chinese) && chinese.includes('Simplified Chinese'));
@@ -75,6 +101,9 @@ async function check() {
     assert.equal(await page.evaluate(() => window.spoken),undefined);
     await click('language');
     assert.equal(await at('html').getAttribute('lang'),'en');
+    assert.match(await at('#more').getAttribute('href'), /guide\.md$/);
+    if (!base.startsWith('file:')) assert.equal(new URL(page.url()).searchParams.get('lang'),'en');
+    await page.evaluate(() => window.scrollTo(0,0));
     await snap('desktop-en');
     await at('#line').fill('Private answer <tag>');
     await at('#line').press('Enter');
@@ -107,7 +136,7 @@ async function check() {
     await click('language');
     await click('reset');
     assert.equal(await at('#line').inputValue(),example);
-    for (const width of [1024,900,820,610,600,390,360,320]) await layout(width,844);
+    for (const width of widths) await layout(width,844);
     await layout(390,844);
     await page.evaluate(() => window.scrollTo(0,0));
     await snap('mobile-zh');
@@ -125,17 +154,20 @@ async function check() {
     await click('reset');
     await page.evaluate(() => window.scrollTo(0,0));
     await snap('mobile-en');
+    await click('theme');
+    await snap('dark-mobile-en');
+    for (const width of widths) await layout(width,844);
     await layout(320,640);
     assert.deepEqual(problems,[]);
-    console.log('PASS practice page, offline policy, locales, layout, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel');
+    console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel');
   } finally { await browser.close(); }
 }
 async function main() {
   if (base !== '--site') return check();
   const server = require('node:http').createServer((req,res) => {
     const file = new URL(req.url,'http://localhost').pathname.slice(1) || 'index.html';
-    const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png'};
-    if (!/^(index\.html|play\.(js|css)|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg))$/.test(file)) {
+    const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+    if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|alpine-(day|dusk)\.webp))$/.test(file)) {
       res.writeHead(404); res.end(); return;
     }
     res.setHeader('Content-Type',mime[file.split('.').pop()]);

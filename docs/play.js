@@ -8,8 +8,11 @@
   const canvas = byId('game'), ctx = canvas.getContext('2d');
   const stills = all('.still');
   const originals = stills.map(s => [s.querySelector('img').src, s.querySelector('time').textContent]);
+  const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+  let chosenTheme = null;
   const en = Object.fromEntries(all('[data-t]').map(el => [el.dataset.t, el.textContent]));
   Object.assign(en, {
+    light: 'Switch to light theme', dark: 'Switch to dark theme',
     use: 'First open CueReplay and check that the board contains only what you want to share. Start Skydive yourself. Copy the question into its input and ask it to answer on the board. Check the target before typing. If app control is unavailable, enter the reply yourself. Stop Skydive after the question.',
     video: 'On Windows, open MP4 or images to pick a local MP4 or 1–12 screenshots. For a longer clip, pick a 12-second section. Use Find a change to draw around a missed warning. Try Next change or scrub the strip. Check a separate black mask over any private material before sharing.',
     privacy: 'This practice page draws a fictional canyon. It has no screen or mic input. The Windows app only buffers images after you select a window. Its optional mic check reads Windows session status, never audio samples. Skydive has its own screen sharing and permissions. A cover in CueReplay cannot hide other windows.',
@@ -33,13 +36,14 @@
     enter: 'Edit the answer or press Enter to hear it.',
   });
   const zh = {
-    guide: 'Windows 用法', title: '刚才错过了什么？',
-    intro: '回看一个窗口最近 12 秒，让 Skydive 对照三帧画面给个提示。听完一句，再试一次。',
-    get: '下载 Windows 版听招', exe: '只下载 EXE', os: 'Windows x64 · 免安装',
+    guide: 'Windows 用法', title: '刚才那一秒，', second: '我漏看了什么？',
+    light: '切换到浅色主题', dark: '切换到深色主题', faq: '常见问题', more: '完整指南', launch: '在线试玩',
+    intro: '回看最近 12 秒，定格三帧画面。', explain: '问问 Skydive，听一句提示，再试一次。',
+    get: '下载 Windows 版', exe: '只下载 EXE', os: 'Windows x64 · 免安装',
     practice: '飞行练习', context: '原创示例 · 不捕获屏幕', try: '挑战门环', start: '开始 6 秒飞行',
     controls: '按方向键或在画面上拖动', demo: '练习回答 · 预写示例', question: '复制问题给 Skydive',
-    speak: '听提示', hint: '点击任意一帧放大。可以改写回答，按 Enter 朗读。', reset: '重置示例',
-    voice: '在其他应用里也能听回答。打开悬浮朗读条，请 Skydive 确认看到「CueReplay 回答」框后写入一句话，按下 Enter。你也可以自己粘贴。',
+    speak: '听提示', hint: '点图放大。改写回答后按 Enter 朗读。', reset: '重置示例',
+    voice: '想在别的应用里听提示？打开悬浮朗读条，粘贴一句话，按 Enter 朗读。也可以请 Skydive 在回答框里输入，真实会话的自动填框尚未验证。',
     limit: 'Windows 版可以提醒持续用麦，并在朗读前等待麦克风释放。静音或停止 Skydive 仍需要你手动操作。',
     h1: '打开朗读条', h2: '定格或打开复盘板', h3: '重听或停止',
     how: '怎么和 Skydive 一起用？',
@@ -94,7 +98,23 @@
     byId('fallback').hidden = true;
     message(flight ? 'ready' : edited ? 'enter' : result ? 'note' : 'hint');
   }
+  const darkMode = () => chosenTheme ?? scheme.matches;
+  function theme() {
+    const dark = darkMode();
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#091828' : '#f9f8f4';
+    const label = dark ? words.light : words.dark;
+    byId('theme').setAttribute('aria-label', label);
+    byId('theme').title = label;
+    byId('theme').querySelector('use').setAttribute('href', dark ? '#sun' : '#moon');
+  }
+  byId('theme').onclick = () => { chosenTheme = !darkMode(); theme(); };
+  scheme.addEventListener('change', theme);
+
   function language() {
+    theme();
+    byId('more').href = 'https://github.com/a842869143-source/cuereplay/blob/main/docs/guide' +
+      (words === zh ? '.zh-CN' : '') + '.md';
     document.documentElement.lang = words === zh ? 'zh-CN' : 'en';
     document.title = words === zh ? '听招 CueReplay · Skydive 的 Windows 朗读与复盘助手' : 'CueReplay · A Windows companion for Skydive';
     all('[data-t]').forEach(el => { el.textContent = words[el.dataset.t]; });
@@ -157,6 +177,11 @@
   byId('language').onclick = () => {
     stop();
     words = words === en ? zh : en;
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const address = new URL(location.href);
+      address.searchParams.set('lang', words === zh ? 'zh' : 'en');
+      history.replaceState(null, '', address);
+    }
     language();
     if (flight && !running) draw(0);
   };
@@ -323,6 +348,11 @@
     handle = requestAnimationFrame(step);
   }
   byId('canyon').onload = () => { if (flight && !running) draw(0); };
+  byId('launch').onclick = () => {
+    if (!flight) { stop(); toggle(true); }
+    byId('field').scrollIntoView({block:'center'});
+    (running ? canvas : start).focus({preventScroll:true});
+  };
   byId('fly').onclick = () => { stop(); toggle(!flight); };
   start.onclick = run;
   byId('reset').onclick = () => {
