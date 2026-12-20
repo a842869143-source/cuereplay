@@ -59,7 +59,7 @@ h1 span { display:block }
 :lang(zh) .lead p span { display:block }
 :lang(zh) .lead p { max-width:21em; font-size:clamp(16px,1.37vw,18px); font-weight:500; line-height:1.65 }
 .actions { gap:12px; margin-top:25px; max-width:100%; flex-wrap:wrap; justify-content:flex-start; white-space:nowrap }
-.download,:where(#launch),.flight,.listen,#start { border-radius:10px; padding:0 20px; min-height:50px; font-weight:650; font-size:17px; line-height:1.2; transition:background-color .15s }
+.actions>*,.flight,.listen,#start { border-radius:10px; padding:0 20px; min-height:50px; font-weight:650; font-size:17px; line-height:1.2; transition:background-color .15s }
 .download,.flight,#start { background:var(--gold); color:var(--deep) }
 .download:hover,.flight:hover,#start:hover { background:#ffd381 }
 .download svg:last-child { width:17px; margin-left:3px }
@@ -137,13 +137,16 @@ footer { font-size:15px; color:var(--muted); padding:0 2% 42px }
 @media (max-width:1120px) {
   .lead { padding:30px 38px }
   .pitch { width:48% }
-  .download,:where(#launch) { padding-inline:15px; min-height:46px; font-size:16px }
+  .actions>* { padding-inline:15px; min-height:46px; font-size:16px }
   .actions { margin-top:21px; gap:10px }
   .lead p { margin-top:14px }
   .lead::before { background-image:linear-gradient(90deg,var(--tint) 0%,var(--fade) 42%,transparent 53%),var(--cover) }
   .guide,.details { margin-inline:1% }
   .guide { gap:4% }
   #line { height:4.5em }
+}
+@media (max-width:960px) {
+  .download svg:last-child { display:none }
 }
 @media (max-width:900px) {
   header { padding-block:16px }
@@ -155,7 +158,6 @@ footer { font-size:15px; color:var(--muted); padding:0 2% 42px }
   .lead p,:lang(zh) .lead p { font-size:16px; max-width:20em }
   .actions { gap:8px; margin-top:17px }
   .actions>*, :lang(zh) .actions>* { font-size:15px; min-height:44px; padding-inline:12px; gap:7px }
-  .download svg:last-child { display:none }
   .cap>span { display:none }
   .cap { padding:13px 16px; gap:10px }
   .deck { margin-top:18px }

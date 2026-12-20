@@ -39,14 +39,21 @@ async function check() {
     const at = selector => page.locator(selector);
     const click = id => at('#'+id).click();
     const snap = name => page.screenshot({path:path.join(out, name+'.png')});
-    const widths = [1440,1280,1121,1081,1024,901,900,820,768,691,690,575,420,396,390,360,351,320];
+    const widths = [1440,1280,1121,1120,1081,1024,961,960,901,900,820,768,691,690,575,420,396,390,360,351,320];
     const layout = async (w,h) => {
       await page.setViewportSize({width:w,height:h});
       assert(await page.evaluate(() => {
         const lead = document.querySelector('.lead').getBoundingClientRect();
-        const buttons = [...document.querySelectorAll('.actions > *')].map(b => b.getBoundingClientRect());
-        return document.documentElement.scrollWidth <= innerWidth &&
-          buttons.every(b => b.left >= lead.left + 8 && b.right <= lead.right - 8 && b.bottom < lead.bottom);
+        const buttons = [...document.querySelectorAll('.actions > *')];
+        return buttons.length === 2 && buttons[0].offsetTop === buttons[1].offsetTop &&
+          document.documentElement.scrollWidth <= innerWidth &&
+          buttons.every(button => {
+            const b = button.getBoundingClientRect();
+            const icon = button.querySelector('svg').getBoundingClientRect();
+            const label = button.querySelector('span').getBoundingClientRect();
+            return b.left >= lead.left + 8 && b.right <= lead.right - 8 && b.bottom < lead.bottom &&
+              icon.left >= b.left + 7 && label.right <= b.right - 7 && button.scrollWidth <= button.clientWidth;
+          });
       }), 'Overflow or clipped hero actions at '+w);
     };
     await page.goto(base + '?lang=zh',{waitUntil:'load'});
