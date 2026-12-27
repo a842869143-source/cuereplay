@@ -10,24 +10,52 @@
 </p>
 
 <p align="center">
-  <strong>Replay 12 seconds in three frames.</strong><br>
-  Ask Skydive about a window or clip. Hear one hint, then try again.
+  <strong>Replay and voice for Skydive on Windows.</strong> Review a window or a local clip.
 </p>
 
 <p align="center">
-  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows.png" width="174" alt="Download CueReplay for Windows x64"></a>
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en"><img src="docs/brand/cta-flight.png" width="114" alt="Play the six-second flight"></a>
+  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows.png" width="150" alt="Download CueReplay for Windows x64"></a>
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1"><img src="docs/brand/cta-flight.png" width="98" alt="Play the six-second flight"></a>
 </p>
 
 <p align="center">
   <a href="README.zh-CN.md"><b>简体中文</b></a> &nbsp;·&nbsp;
   <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp;
-  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay.exe">EXE only</a> &nbsp;·&nbsp;
   <a href="https://github.com/a842869143-source/cuereplay/releases/latest">Releases</a>
 </p>
 
+## When should you turn?
+
+Open a frame to spot the closing gate.
+
 <p align="center">
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en">
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;frame=A"><img src="docs/brand/frame-a.webp" width="32%" alt="Inspect A at −4.80 s. The blue gate is open."></a>
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;frame=B"><img src="docs/brand/frame-b.webp" width="32%" alt="Inspect B at −2.00 s. An amber shutter covers the right."></a>
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;frame=C"><img src="docs/brand/frame-c.webp" width="32%" alt="Inspect C at 0.00 s. The jet missed the opening."></a>
+</p>
+
+<details>
+<summary><b>See the clue and fly again</b></summary>
+
+**Frame B.** Two seconds before the finish, the rim turns amber and the shutter covers the right half. Follow the white arrows to the left.
+
+[Fly for six seconds and see your own three frames](https://a842869143-source.github.io/cuereplay/?lang=en&play=1) using the arrow keys or a drag. The practice scene runs without screen capture or Skydive.
+
+</details>
+
+## Replay your own clips
+
+[Download the portable ZIP](https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip), extract it and run `CueReplay.exe`. Open an MP4, or choose one visible window to start keeping the last 12 seconds in memory.
+
+1. **Freeze** with <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>. Compare the lead-up, the change and the final frame.
+2. Choose **Find a change** and draw around the area you missed. Use **Next change** to cycle through up to three candidates. Scrub the strip to fine-tune your pick.
+3. **Ask for a hint.** Add a black mask over private details and check every frame. Copy the question and send it to Skydive yourself. You can also save a PNG for a friend. The answer stays out of the export by default.
+
+<details>
+<summary><b>Watch the Windows walkthrough</b></summary>
+
+<p align="center">
+  <a href="docs/brand/replay-en.gif">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/area-en.png">
       <img src="docs/brand/replay-en.gif" width="100%" alt="Windows walkthrough. Scrub back, draw around the gate, then cycle through changes in that area.">
@@ -37,15 +65,7 @@
 
 <p align="center"><sub>Windows interface with a scripted pointer and a sample reply. &nbsp; <a href="docs/images/board-en.png">Dark</a> · <a href="docs/images/board-light-en.png">Light</a> · <a href="docs/images/preview-en.png">Frame preview</a></sub></p>
 
-## Find the moment you missed
-
-**That warning in the corner was gone before you could read it.** Open a clip, or start buffering one visible window before you try again. The app keeps the most recent 12 seconds in memory.
-
-1. **Freeze** with <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>. Compare the lead-up, a change and the final frame.
-2. **Narrow it down.** Choose **Find a change** and draw around the warning. **Next change** shows up to three different moments in that area. Hover to preview a frame, then drag or use the arrow keys to fine-tune your pick.
-3. **Ask for one hint.** Cover private details with **Mask**, copy the question and submit it to Skydive yourself. You can also export a PNG to ask a friend. Your answer stays out of the image by default.
-
-[Try the flight in your browser](https://a842869143-source.github.io/cuereplay/?lang=en) · [Use an MP4 or screenshots](docs/guide.md#find-the-moment) · [See where frame selection fails](docs/validation.md#frame-selection)
+</details>
 
 ## Hear the answer while you retry
 
@@ -71,8 +91,8 @@ Skydive shares your desktop independently. Clear private material from every dis
 
 </details>
 
-## Behind the project
+## Project notes
 
-[Why this exists](docs/research.md) · [Tests and limitations](docs/validation.md) · [Build and contribute](CONTRIBUTING.md) · [Report a moment](https://github.com/a842869143-source/cuereplay/issues/new/choose)
+[Import clips and screenshots](docs/guide.md#find-the-moment) · [Why this exists](docs/research.md) · [Tests and limitations](docs/validation.md) · [Build and contribute](CONTRIBUTING.md) · [Report a moment](https://github.com/a842869143-source/cuereplay/issues/new/choose)
 
 [MIT](LICENSE) · [Artwork and font credits](docs/credits.md) · Independent project, unaffiliated with OpenAI.

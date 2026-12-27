@@ -140,6 +140,10 @@ async function check() {
     await at('#film').waitFor({state:'visible',timeout:8000});
     assert.equal(await at('#practice').textContent(),'Gate cleared');
     await snap('pass');
+    // Local flight results are not addressable as public sample frames.
+    await at('.still').nth(2).click();
+    assert(!new URL(page.url()).searchParams.has('frame'));
+    await page.keyboard.press('Escape');
     await click('language');
     await click('reset');
     assert.equal(await at('#line').inputValue(),example);
@@ -165,8 +169,46 @@ async function check() {
     await snap('dark-mobile-en');
     for (const width of widths) await layout(width,844);
     await layout(320,640);
+    // The three README links open a built-in scene without starting a run or speech.
+    for (const [i,letter] of ['A','B','C'].entries()) {
+      const language = i === 1 ? 'zh' : 'en';
+      await page.goto(base+'?lang='+language+'&frame='+letter,{waitUntil:'load'});
+      const active = at('.still[aria-pressed=true]');
+      assert.equal(await at('.still:visible').count(),1);
+      assert.equal(await active.locator('b').innerText(),letter);
+      assert.equal(await at('.choices [aria-pressed=true]').innerText(),letter);
+      assert.equal(await at('#field').isVisible(),false);
+      assert.equal(await page.evaluate(() => window.spoken),undefined);
+      assert(await at('#compare').isVisible());
+      if (i === 1) await snap('linked-frame-zh');
+      await page.keyboard.press('ArrowRight');
+      const next = ['B','C','A'][i];
+      assert.equal(await active.locator('b').innerText(),next);
+      if (!base.startsWith('file:')) assert.equal(new URL(page.url()).searchParams.get('frame'),next);
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await active.locator('b').innerText(),letter);
+      await at('.choices button').nth(2).click();
+      assert.equal(await active.locator('b').innerText(),'C');
+      await at('#line').fill('local hint');
+      await at('#line').press('ArrowLeft');
+      assert.equal(await active.locator('b').innerText(),'C');
+      assert(!new URL(page.url()).search.includes('local'));
+      if (i === 1) await click('overview');
+      else await page.keyboard.press('Escape');
+      assert.equal(await at('.still:visible').count(),3);
+      if (!base.startsWith('file:')) assert(!new URL(page.url()).searchParams.has('frame'));
+    }
+    await page.goto(base+'?lang=zh&play=1',{waitUntil:'load'});
+    assert(await at('#start').isVisible());
+    assert.equal(await page.evaluate(() => document.activeElement.id),'start');
+    assert.equal(await page.evaluate(() => window.spoken),undefined);
+    await page.keyboard.press('Escape');
+    assert(await at('#film').isVisible());
+    if (!base.startsWith('file:')) assert(!new URL(page.url()).searchParams.has('play'));
+    await page.goto(base+'?lang=en&frame=unknown',{waitUntil:'load'});
+    assert.equal(await at('.still:visible').count(),3);
     assert.deepEqual(problems,[]);
-    console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel');
+    console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel, linked frames, flight entry');
   } finally { await browser.close(); }
 }
 async function main() {
@@ -174,7 +216,7 @@ async function main() {
   const server = require('node:http').createServer((req,res) => {
     const file = new URL(req.url,'http://localhost').pathname.slice(1) || 'index.html';
     const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
-    if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|alpine-(day|dusk)\.webp))$/.test(file)) {
+    if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|horizon-(day|dusk)\.webp))$/.test(file)) {
       res.writeHead(404); res.end(); return;
     }
     res.setHeader('Content-Type',mime[file.split('.').pop()]);

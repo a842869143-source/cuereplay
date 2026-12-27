@@ -6,7 +6,11 @@
   const line = byId('line'), field = byId('field'), film = byId('film');
   const listen = byId('listen'), start = byId('start'), notice = byId('notice');
   const canvas = byId('game'), ctx = canvas.getContext('2d');
-  const stills = all('.still');
+  const stills = all('.still'), choices = all('.choices button');
+  const deck = document.querySelector('.deck');
+  const initial = new URLSearchParams(location.search);
+  const letters = ['A','B','C'];
+  let enlarged = -1;
   const originals = stills.map(s => [s.querySelector('img').src, s.querySelector('time').textContent]);
   const scheme = window.matchMedia('(prefers-color-scheme: dark)');
   let chosenTheme = null;
@@ -34,16 +38,18 @@
     alt: 'Steer with left and right arrows or A and D. Hold left toward the open side.',
     note: 'Review the three frames from your run. The sample answer is prewritten.',
     enter: 'Edit the answer or press Enter to hear it.',
+    close: 'Select the picture or press Esc to see all frames.',
   });
   const zh = {
-    guide: 'Windows 用法', title: '刚才那一秒，', second: '我漏看了什么？',
+    guide: 'Windows 用法', title: '回看 12 秒，', second: '找到关键帧。',
     light: '切换到浅色主题', dark: '切换到深色主题', faq: '常见问题', more: '完整指南', launch: '在线试玩',
-    intro: '回看最近 12 秒，定格三帧画面。', explain: '问问 Skydive，听一句提示，再试一次。',
+    intro: '从窗口或录像里挑出三帧。', explain: '问问 Skydive，听一句提示，再试一次。',
     get: '下载 Windows 版', exe: '只下载 EXE', os: 'Windows x64 · 免安装',
-    practice: '飞行练习', context: '原创示例 · 不捕获屏幕', try: '挑战门环', start: '开始 6 秒飞行',
-    controls: '按方向键或在画面上拖动', demo: '练习回答 · 预写示例', question: '复制问题给 Skydive',
+    practice: '飞行复盘', context: '内置示例 · 不捕获屏幕', try: '试飞 6 秒', start: '开始 6 秒飞行',
+    overview: '全部三帧', keys: '← → 切换画面', close: '再点画面或按 Esc 收起。',
+    controls: '按方向键或在画面上拖动', demo: '提示语 · 预写示例', question: '复制问题给 Skydive',
     speak: '听提示', hint: '点图放大。改写回答后按 Enter 朗读。', reset: '重置示例',
-    voice: '想在别的应用里听提示？打开悬浮朗读条，粘贴一句话，按 Enter 朗读。也可以请 Skydive 在回答框里输入，真实会话的自动填框尚未验证。',
+    voice: '打开悬浮朗读条，粘贴一句回答，按 Enter 朗读。点「置顶 30 秒」，边操作边看提示。也可以请 Skydive 在回答框里输入，真实会话的自动填框尚未验证。',
     limit: 'Windows 版可以提醒持续用麦，并在朗读前等待麦克风释放。静音或停止 Skydive 仍需要你手动操作。',
     h1: '打开朗读条', h2: '定格或打开复盘板', h3: '重听或停止',
     how: '怎么和 Skydive 一起用？',
@@ -71,7 +77,7 @@
     alt: '左右方向键或 A 和 D 可以转向。按住向左键靠近开口。',
     note: '这三帧来自刚才的飞行，练习回答是预写的。', enter: '可以编辑回答，按 Enter 朗读。',
   };
-  const lang = new URLSearchParams(location.search).get('lang') || navigator.language;
+  const lang = initial.get('lang') || navigator.language;
   let words = /^zh/i.test(lang) ? zh : en;
   let flight = false, result = '', edited = false, speech = null, timer = null;
   let token = 0;
@@ -96,13 +102,13 @@
     field.hidden = !flight;
     film.hidden = flight;
     byId('fallback').hidden = true;
-    message(flight ? 'ready' : edited ? 'enter' : result ? 'note' : 'hint');
+    message(flight ? 'ready' : enlarged >= 0 ? 'close' : edited ? 'enter' : result ? 'note' : 'hint');
   }
   const darkMode = () => chosenTheme ?? scheme.matches;
   function theme() {
     const dark = darkMode();
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#091828' : '#f9f8f4';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#101419' : '#f5f7fa';
     const label = dark ? words.light : words.dark;
     byId('theme').setAttribute('aria-label', label);
     byId('theme').title = label;
@@ -121,7 +127,10 @@
     txt('language', words === zh ? 'English' : '中文');
     for (const [id, key] of Object.entries({ game:'alt', left:'left', right:'right', line:'answer', fallback:'prompt' }))
       byId(id).setAttribute('aria-label', words[key]);
-    stills.forEach((s, i) => { s.querySelector('img').alt = words.stage[i]; });
+    stills.forEach((s, i) => {
+      s.querySelector('img').alt = words.stage[i];
+      choices[i].setAttribute('aria-label', words.stage[i]);
+    });
     state();
   }
   const stop = () => {
@@ -164,11 +173,45 @@
     message('playing');
     read(true);
   }
+  // Links can reproduce a built-in example, never the user's run or edited hint.
+  function address() {
+    if (!['https:', 'http:'].includes(location.protocol)) return;
+    const url = new URL(location.href);
+    url.searchParams.set('lang', words === zh ? 'zh' : 'en');
+    url.searchParams.delete('frame');
+    url.searchParams.delete('play');
+    if (flight) url.searchParams.set('play','1');
+    else if (!result && enlarged >= 0) url.searchParams.set('frame',letters[enlarged]);
+    if (flight || enlarged >= 0) url.hash = '';
+    history.replaceState(null, '', url);
+  }
   const zoom = target => {
+    enlarged = stills.indexOf(target);
     film.classList.toggle('zoom', !!target);
-    for (const s of stills) s.setAttribute('aria-pressed', String(s === target));
+    byId('compare').hidden = !target;
+    stills.forEach((s,i) => {
+      s.setAttribute('aria-pressed', String(s === target));
+      s.querySelector('use').setAttribute('href', s === target ? '#shrink' : '#expand');
+      choices[i].setAttribute('aria-pressed', String(s === target));
+    });
+    if (!speech) message(target ? 'close' : result ? 'note' : 'hint');
+    address();
   };
-  for (const s of stills) s.onclick = () => zoom(s.getAttribute('aria-pressed') === 'true' ? null : s);
+  const showAll = () => {
+    const selected = stills[enlarged];
+    zoom(null);
+    selected?.focus({preventScroll:true});
+  };
+  const inspect = i => {
+    zoom(stills[i]);
+    stills[i].focus({preventScroll:true});
+    deck.scrollIntoView({block:'start'});
+  };
+  byId('overview').onclick = showAll;
+  stills.forEach((s,i) => {
+    s.onclick = () => enlarged === i ? showAll() : inspect(i);
+    choices[i].onclick = () => zoom(s);
+  });
   listen.onclick = speak;
   line.oninput = () => { stop(); edited = true; txt('replyLabel', words.edited); setTip(); };
   line.onkeydown = e => {
@@ -177,11 +220,7 @@
   byId('language').onclick = () => {
     stop();
     words = words === en ? zh : en;
-    if (location.protocol === 'https:' || location.protocol === 'http:') {
-      const address = new URL(location.href);
-      address.searchParams.set('lang', words === zh ? 'zh' : 'en');
-      history.replaceState(null, '', address);
-    }
+    address();
     language();
     if (flight && !running) draw(0);
   };
@@ -312,7 +351,7 @@
     if (go) {
       draw(0);
       start.focus({preventScroll:true});
-      byId('field').scrollIntoView({block:'nearest'});
+      deck.scrollIntoView({block:'start'});
     }
   }
   function step(now) {
@@ -350,7 +389,7 @@
   byId('canyon').onload = () => { if (flight && !running) draw(0); };
   byId('launch').onclick = () => {
     if (!flight) { stop(); toggle(true); }
-    byId('field').scrollIntoView({block:'center'});
+    else deck.scrollIntoView({block:'start'});
     (running ? canvas : start).focus({preventScroll:true});
   };
   byId('fly').onclick = () => { stop(); toggle(!flight); };
@@ -360,7 +399,21 @@
   };
   const arrows = { ArrowLeft:-1, ArrowRight:1, a:-1, d:1, A:-1, D:1 };
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { stop(); if (flight) toggle(false); else zoom(null); }
+    if (e.isComposing) return;
+    if (e.key === 'Escape') {
+      stop();
+      if (flight) { toggle(false); byId('fly').focus({preventScroll:true}); }
+      else if (enlarged >= 0) showAll();
+    }
+    if (enlarged >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey &&
+        e.target.closest('.film, .compare') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      if (e.repeat) return;
+      const i = (enlarged + (e.key === 'ArrowLeft' ? -1 : 1) + stills.length) % stills.length;
+      zoom(stills[i]);
+      (e.target.closest('.compare') ? choices[i] : stills[i]).focus({preventScroll:true});
+      return;
+    }
     if (!flight || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName === 'TEXTAREA') return;
     if (Object.hasOwn(arrows, e.key)) {
       e.preventDefault(); run(); direction = arrows[e.key];
@@ -397,4 +450,7 @@
     if (running) toggle(false);
   });
   language();
+  const requested = letters.indexOf(initial.get('frame'));
+  if (requested >= 0) inspect(requested);
+  else if (initial.get('play') === '1') byId('launch').click();
 })();

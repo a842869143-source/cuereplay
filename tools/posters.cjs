@@ -1,127 +1,156 @@
 'use strict';
 
-// Optional maintainer script to lay out GitHub graphics in an isolated browser.
-// Run from the repository root after installing Playwright and Chrome.
+// Optional maintainer script. Run from the repository root with Playwright,
+// Chrome and FFmpeg available. All artwork and screenshots are local.
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {chromium} = require('playwright');
 const {pathToFileURL} = require('node:url');
+const {chromium} = require('playwright');
+
 const out = 'docs/brand';
 const assets = pathToFileURL(path.resolve('docs') + path.sep).href;
-const type = `@font-face{font-family:Outfit;src:url('`+assets+`type/outfit-latin.woff2');font-weight:400 900}`;
-const icon = `<svg viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M16 22a36 36 0 1 1 14 55" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
-  <path d="M7 6v26h27z" fill="currentColor"/>
-  <path d="M35 27l29 17-29 17z" fill="var(--cue)"/>
-  <path d="M6 51v9m10-16v23m10-19v13" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-</svg>`;
+const pageFor = (css, content) => `<!doctype html><meta charset="utf-8"><base href="${assets}">
+  <style>
+    @font-face{font-family:Outfit;src:url("type/outfit-latin.woff2");font-weight:400 900}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Outfit,"Noto Sans SC","Microsoft YaHei UI",sans-serif}
+    article{position:relative;isolation:isolate;overflow:hidden}
+    img,svg{display:block}
+    ${css}
+  </style><article>${content}</article>`;
+
 const glyphs = {
   win:'<path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/>',
   play:'<path fill="currentColor" d="M5 3q0-1.4 1.5-.6l15 8.7q1.3.9 0 1.8l-15 8.7Q5 22.4 5 21Z"/>',
   down:'<path d="M12 3v13m-6-6 6 6 6-6M4 17v4h16v-4" stroke="currentColor" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+  expand:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
 };
-const glyph = id => `<svg viewBox="0 0 24 24">`+glyphs[id]+`</svg>`;
-const wave = Array.from({length:83},(_,i) => {
-  const tone = Math.sin(i*73.7) * .5 + .5;
-  const level = [[8,4,18],[16,3,28],[23,4,12],[39,4,16],[43,5,30],[51,3,21],[60,6,9],[70,3,16]];
-  const amp = level.reduce((v,[at,w,h])=>v+h*Math.exp(-(((i-at)/w)**2)),0);
-  const height = (3+amp*(.35+.75*tone)).toFixed(1);
-  return `<rect fill="`+(i<43?'currentColor':'var(--soft)')+`" x="`+i*4.4+`" y="`+((56-height)/2)+`" rx="1" width="2.2" height="`+height+`"/>`;
-}).join('');
+const glyph = id => `<svg viewBox="0 0 24 24">${glyphs[id]}</svg>`;
+
 function cover(kind, dark, zh, compact=false) {
-  const release = kind==='release';
-  const bg = dark?'dusk':'day';
-  return `<!doctype html><meta charset="utf-8"><style>`+type+`
-  *{box-sizing:border-box}body{margin:0;font-family:Outfit,'Microsoft YaHei UI',sans-serif}
-  article{color:`+(dark?'#fff5df':'#082442')+`;--cue:`+(dark?'#ffb54e':'#d94b1c')+`;--soft:`+(dark?'#41617b':'#95abb7')+`;
-    width:1080px;height:`+(release?308:360)+`px;position:relative;overflow:hidden;border-radius:19px;
-    display:flex;justify-content:center;align-items:flex-start;flex-direction:column;padding-left:51px;
-    background:linear-gradient(90deg,transparent 22%,`+(dark?'transparent':'#fff8e749')+` 39%,transparent 47%),url("`+assets+'art/alpine-'+bg+`.webp") center `+(release?'29%':'center')+` / cover no-repeat}
-  h1{font-weight:850;letter-spacing:-.04em;font-size:69px;line-height:1;margin:0 0 0 -3px;
-     transform:skewX(-7deg);display:flex;gap:12px;align-items:center}
-  h1 svg{width:63px;height:63px;flex:none}
-  .name{display:flex;align-items:center;white-space:nowrap}
-  .sub{font-size:26px;line-height:1.24;letter-spacing:-.02em;font-weight:510;margin:23px 0 0 0}
-  .sub.zh{font-size:23px;font-weight:600;letter-spacing:0}
-  .sound{display:flex;align-items:center;gap:12px;font-weight:510;color:`+(dark?'#83deed':'#17697a')+`;margin-top:21px;font-size:16px;font-variant-numeric:tabular-nums}
-  .version{font-size:28px;letter-spacing:-.01em;display:flex;gap:18px;align-items:center;line-height:1;font-weight:570;margin-top:24px}
-  .version svg{width:24px}
-  .version span{display:flex;gap:9px;align-items:center}
-  .version b{display:inline-block;height:5px;width:5px;border-radius:50%;background:var(--cue)}
-  `+(compact?`
-  article{width:640px;height:320px;border-radius:0;padding-left:32px;
-    background:linear-gradient(90deg,`+(dark?'#061831 13%,#061831ef 34%,#061831c4 44%':'#fff8e9 13%,#fff8e9f7 34%,#fff8e9db 44%')+`,transparent 56%),
-      url("`+assets+'art/alpine-'+bg+`.webp") 81% 50% / cover no-repeat}
-  h1{font-size:46px;gap:8px;letter-spacing:-.035em}
-  h1 svg{width:47px;height:47px}
-  .sub,.sub.zh{font-size:23px;font-weight:600;line-height:1.2;max-width:280px;margin-top:16px}
-  .sub.zh{font-size:20px}
-  .version{font-size:22px;margin-top:19px;gap:12px}
-  .version svg{width:20px}
-  .sound{font-size:15px;margin-top:15px;gap:9px}
-  .sound svg{width:191px}
-  `:'')+`
-  </style>
-  <article><h1>`+icon+`<span class="name">CueReplay</span></h1>`+(release ?
-   `<div class="version"><span>`+glyph('win')+` Windows x64</span><b></b>v0.2.0</div>` :
-   `<div class="sub `+(zh?'zh':'')+`">`+(zh?'听招 · Skydive 复盘与朗读助手':'Replay &amp; voice for Skydive')+`</div>
-    <div class="sound"><span>−12 s</span>
-    <svg width="295" height="47" viewBox="0 0 366 56">`+wave+`<path d="M188 6v44" stroke="var(--cue)" stroke-width="2.5"/><path d="M181 3h14l-7 9Z" fill="var(--cue)"/></svg>
-    <span>0 s</span></div>`)+`</article>`;
+  const release = kind==='release', social = kind==='social';
+  const theme = dark ? 'dusk' : 'day', lang = zh ? 'zh' : 'en';
+  const text = zh ? '回看 12 秒，定格三帧。<br>听一句提示，再试一次。'
+    : 'Replay the last 12 seconds.<br>Hear a hint. Try again.';
+  const sub = release ? `<div class="version">${glyph('win')} Windows x64 <b></b> v0.2.0</div>`
+    : `<div class="lead">${text}</div>`;
+  return pageFor(`
+    article{width:1120px;height:460px;border-radius:18px;color:${dark?'#fff':'#0c213a'};
+      background:url("art/horizon-${theme}.webp") center / cover}
+    article::before{content:"";position:absolute;inset:0;z-index:-1;
+      background:linear-gradient(110deg,${dark?'#00112610 15%,#01152e47 34%':'#f4f9ff38 15%,#f7fbff28 34%'},transparent 53%)}
+    .copy{position:absolute;left:54px;top:123px}
+    .mark{display:flex;align-items:center;gap:16px;font-size:78px;font-weight:780;letter-spacing:-3.9px;line-height:1}
+    .mark img{width:75px;filter:drop-shadow(0 4px 8px #07192b1c)}
+    .lead{font-weight:${zh?530:490};font-size:34px;line-height:${zh?1.3:1.23};letter-spacing:-.6px;margin:24px 0 0 2px}
+    .version{display:flex;align-items:center;gap:14px;font-size:34px;font-weight:550;margin:22px 0 0 3px}
+    .version svg{width:33px}
+    .version b{width:6px;height:6px;border-radius:50%;background:currentColor}
+    .app{width:533px;right:32px;top:57px;position:absolute;border-radius:10px;
+      box-shadow:0 23px 55px -12px #020d20a8,0 0 0 1px #fff4}
+    .voice{width:328px;position:absolute;top:318px;right:266px;filter:drop-shadow(0 11px 21px #020a18a6)}
+    ${compact ? `
+    article{width:640px;height:648px;border-radius:0;background-position:49% center}
+    article::before{background:linear-gradient(${dark?'#041834bc 12%,#0719308a 26%':'#f7fbffd9 12%,#f7fbff91 26%'},transparent 54%)}
+    .copy{top:38px;left:0;width:100%;text-align:center}
+    .mark{justify-content:center;font-size:72px;letter-spacing:-3.6px;gap:15px}
+    .mark img{width:69px}
+    .lead{font-size:31px;line-height:1.22;letter-spacing:-.4px;margin:16px 0 0}
+    .version{justify-content:center}
+    .app{top:225px;right:32px;width:576px}
+    .voice{top:490px;right:98px;width:444px}
+    ` : ''}
+    ${social ? `
+    article{width:640px;height:320px;border-radius:0}
+    .mark{font-size:44px;letter-spacing:-2.2px;gap:10px}
+    .mark img{width:43px}
+    .copy{top:96px;left:28px}
+    .lead{font-size:19px;margin-top:13px;letter-spacing:-.3px}
+    .app{top:54px;right:20px;width:304px;border-radius:6px}
+    .voice{top:201px;right:131px;width:210px}
+    ` : ''}`,
+    `<div class="copy"><div class="mark"><img src="art/Logo.png">CueReplay</div>${sub}</div>
+     <img class="app" src="images/board-${lang}.png">
+     <img class="voice" src="images/bar-${lang}.png">`);
 }
-function button(isPlay,zh) {
-  return `<!doctype html><meta charset="utf-8"><style>`+type+`
-    body {margin:0}
-    article{display:flex;align-items:center;justify-content:center;gap:10px;font:650 18px/1 Outfit,'Microsoft YaHei UI',sans-serif;
-      width:`+(isPlay?136:208)+`px;height:52px;border-radius:10px;
-      background:`+(isPlay?'#103651':'#ffbe51')+`;color:`+(isPlay?'#f9f9ec':'#0c2539')+`}
-    svg{width:20px;height:20px}svg:last-child{width:18px;height:18px;margin-left:2px}
-    .cn{font-size:16px}
-  </style>
-  <article class="`+(zh?'cn':'')+`">`+glyph(isPlay?'play':'win')+(isPlay ?
-    (zh?'在线试玩':'Play demo') : (zh?'下载 Windows 版':'Download ZIP')+glyph('down'))+`</article>`;
+
+function button(play, zh) {
+  const label = play ? (zh?'在线试玩':'Play demo') : (zh?'下载 Windows 版':'Windows ZIP');
+  return pageFor(`
+    article{display:flex;align-items:center;justify-content:center;gap:9px;
+      font-size:${zh?16:18}px;letter-spacing:-.2px;font-weight:620;
+      width:${play?132:202}px;height:52px;border-radius:10px;
+      background:${play?'#192736':'#ffca76'};color:${play?'#fff':'#17212a'};
+      border:1px solid ${play?'#8193a866':'#d7a25966'}}
+    svg{width:19px;height:19px}svg:last-child{width:18px;height:18px;margin-left:2px}`,
+    glyph(play?'play':'win')+label+(play?'':glyph('down')));
 }
+
+function frame(letter, source, time) {
+  return pageFor(`
+    article{width:360px;height:260px;border-radius:14px;background:#171e26;color:#fff}
+    img{width:100%;height:auto}
+    div{position:absolute;inset:auto 17px 11px 14px;display:flex;gap:12px;align-items:center;
+      font-size:25px;font-weight:510;line-height:1;font-variant-numeric:tabular-nums}
+    b{display:grid;place-items:center;border-radius:7px;background:${letter==='B'?'#ffca76':'#f3f7fd'};
+      color:#122033;width:35px;height:35px;font-size:24px;font-weight:720}
+    svg{width:23px;height:23px;margin-left:auto}`,
+    `<img src="art/f${source}.jpg"><div><b>${letter}</b>${time} s${glyph('expand')}</div>`);
+}
+
 async function main() {
   fs.mkdirSync(out,{recursive:true});
   fs.mkdirSync('build/brand',{recursive:true});
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome',headless:true});
   try {
-    const page=await browser.newPage({viewport:{width:1120,height:420},deviceScaleFactor:2});
+    const page=await browser.newPage({viewport:{width:1200,height:730},deviceScaleFactor:2});
     const render=async (name,html) => {
       const file = path.resolve('build/brand/'+name+'.html');
       fs.writeFileSync(file,html);
       await page.goto(pathToFileURL(file).href);
-      await page.evaluate(()=>document.fonts.ready);
-      if(!await page.evaluate(()=>document.fonts.check('850 75px Outfit'))) throw Error('Missing display face');
-      if(name.startsWith('compact-')) {
-        await page.locator('article').screenshot({path:out+'/'+name+'.jpg',quality:89});
-        await page.locator('article').screenshot({path:'build/brand/'+name+'.png',scale:'css'});
-        return;
-      }
-      const action = name.startsWith('cta-');
-      const bitmap = (action ? out : 'build/brand')+'/'+name+(action?'':'@2x')+'.png';
-      await page.locator('article').screenshot({path:bitmap,omitBackground:true});
-      if (!action) {
-        await page.locator('article').screenshot({path:'build/brand/'+name+'.png',scale:'css'});
-        execFileSync('ffmpeg',['-v','error','-nostdin','-y','-i',bitmap,'-c:v','libwebp','-quality','92',
-          '-compression_level','6','-frames:v','1',out+'/'+name+'.webp']);
-      }
+      await page.evaluate(async()=>{
+        await document.fonts.ready;
+        if (!document.fonts.check('780 75px Outfit')) throw Error('Missing display face');
+        await Promise.all(Array.from(document.images,img=>img.decode()));
+        const bg = getComputedStyle(document.querySelector('article')).backgroundImage;
+        if(bg.startsWith('url("')) {
+          const img=new Image();
+          img.src=bg.slice(5,-2);
+          await img.decode();
+        }
+      });
+      const art=page.locator('article');
+      if(name.startsWith('cta-')) return art.screenshot({path:out+'/'+name+'.png',omitBackground:true});
+      await art.screenshot({path:'build/brand/'+name+'.png',scale:'css',omitBackground:true});
+      if(name.startsWith('compact-') || name==='social')
+        return art.screenshot({path:out+'/'+name+'.jpg',quality:92});
+      const bitmap = 'build/brand/'+name+'@2x.png';
+      await art.screenshot({path:bitmap,omitBackground:true});
+      execFileSync('ffmpeg',['-v','error','-nostdin','-y','-i',bitmap,'-c:v','libwebp','-quality','93',
+        '-compression_level','6','-frames:v','1',out+'/'+name+'.webp']);
     };
+    const releaseOnly = process.argv.includes('--release-only');
+    const compact = process.argv.includes('--compact');
     for(const dark of [true,false]) {
       const scheme=dark?'dusk':'day';
       await render('compact-release-'+scheme,cover('release',dark,false,true));
-      if(process.argv.includes('--release-only')) {
-        await render('release-'+scheme,cover('release',dark,false));
-        continue;
+      if(!compact) await render('release-'+scheme,cover('release',dark,false));
+      if(releaseOnly) continue;
+      for(const zh of [true,false]) {
+        const suffix=scheme+(zh?'-zh':'');
+        await render('compact-'+suffix,cover('readme',dark,zh,true));
+        if(!compact) await render('cover-'+suffix,cover('readme',dark,zh));
       }
-      for(const zh of [true,false]) await render('compact-'+scheme+(zh?'-zh':''),cover('readme',dark,zh,true));
-      if(process.argv.includes('--compact')) continue;
-      await render('release-'+scheme,cover('release',dark,false));
-      for(const zh of [true,false]) await render('cover-'+scheme+(zh?'-zh':''),cover('readme',dark,zh));
     }
-    if(!process.argv.includes('--release-only')) for(const zh of [true,false]) for(const play of [false,true])
-      await render('cta-'+(play?'flight':'windows')+(zh?'-zh':''),button(play,zh));
+    if(!releaseOnly) {
+      for(const zh of [true,false]) for(const play of [false,true])
+        await render('cta-'+(play?'flight':'windows')+(zh?'-zh':''),button(play,zh));
+      await render('social',cover('social',true,false));
+      await render('frame-a',frame('A',0,'−4.80'));
+      await render('frame-b',frame('B',7,'−2.00'));
+      await render('frame-c',frame('C',12,'0.00'));
+    }
     console.log('Rendered CueReplay graphics in docs/brand.');
   } finally { await browser.close(); }
 }
