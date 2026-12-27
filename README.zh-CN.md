@@ -35,14 +35,14 @@
   </a>
 </p>
 
-<p align="center"><sub>Windows 实机演示，回答为预写示例。<a href="docs/images/area-zh.png">查看静态图</a></sub></p>
+<p align="center"><sub>Windows 界面实录，指针按脚本绘制，回答为预写示例。&nbsp; <a href="docs/images/board-zh.png">深色</a> · <a href="docs/images/board-light-zh.png">浅色</a> · <a href="docs/images/preview-zh.png">悬停预览</a></sub></p>
 
 ## 闪过的提示怎么找回来？
 
 已有录像就打开 MP4。想在下一次操作时随时回看，就先选一个可见窗口开始采样。听招只在内存里滚动保留最近 12 秒。
 
 1. **定格。** 按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>，对照开始、变化和最后一帧。
-2. **框选找变化。** 圈住提示出现的位置，点「换一个」切换最多三组候选。还可以直接拖动时间条微调。
+2. **框选找变化。** 圈住提示出现的位置，点「换一个」切换最多三组候选。在时间轴上悬停预览，再拖动或按方向键微调。
 3. **只问一个提示。** 用黑框遮挡隐私，再复制问题，自行发给 Skydive。也可以导出 PNG 发给朋友，默认不附上回答。
 
 [在线试玩六秒飞行](https://a842869143-source.github.io/cuereplay/?lang=zh) · [导入录像或截图](docs/guide.zh-CN.md) · [选帧会在哪些情况下失效](docs/validation.md#frame-selection)

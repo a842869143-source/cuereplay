@@ -37,6 +37,9 @@ namespace CueReplay
         public Studio(Preferences settings)
         {
             prefs = settings;
+            Appearance.Apply(prefs.LightTheme);
+            Main.SourceInitialized += delegate { Appearance.Caption(Main, prefs.LightTheme); };
+            On("Theme", SwitchTheme);
             Main.Icon = Find<Image>("Logo").Source = Find<Image>("BarLogo").Source = UI.Logo();
             UI.Fit(Main);
             answer = Find<TextBox>("Reply");
@@ -83,7 +86,7 @@ namespace CueReplay
                 int index = k;
                 var button = UI.Button("", "Plain", () => { goal = index; ModeLabels(); HelpText(); });
                 modes[k] = button;
-                button.Margin = new Thickness(0, 0, 3, 0);
+                button.Margin = new Thickness(1, 0, 1, 0);
                 Find<StackPanel>("Choices").Children.Add(button);
             }
             reader.Finished += ok => Main.Dispatcher.BeginInvoke(new Action(() =>
@@ -93,7 +96,7 @@ namespace CueReplay
                 VoiceUi();
             }));
             Main.Closing += delegate { Shutdown(); };
-            Main.SizeChanged += delegate { SizeStudio(); };
+            Find<Grid>("Root").SizeChanged += delegate { SizeStudio(); };
             Main.PreviewKeyDown += EditorKey;
             SetupReplay();
             Demo();
@@ -198,23 +201,62 @@ namespace CueReplay
             HelpText();
         }
 
+        private void SwitchTheme()
+        {
+            SetTheme(!prefs.LightTheme);
+            if (!prefs.Save()) Message(T("Appearance changed for this run.", "本次已切换外观。"));
+        }
+
+        private void SetTheme(bool light)
+        {
+            prefs.LightTheme = light;
+            Appearance.Apply(prefs.LightTheme);
+            Appearance.Caption(Main, prefs.LightTheme);
+            ThemeLabel();
+            SignalUi();
+            RefreshMarks();
+            Ticks();
+            Status();
+        }
+
+        private void ThemeLabel()
+        {
+            Glyph.Icon(Btn("Theme"), prefs.LightTheme ? "moon" : "sun",
+                prefs.LightTheme ? T("Use dark theme", "切换到深色") : T("Use light theme", "切换到浅色"));
+        }
+
         private void Language()
         {
             Main.Title = T("CueReplay  ·  Voice & replay for Skydive", "听招 CueReplay  ·  Skydive 朗读与复盘");
             Btn("Language").Content = T("中文", "English");
-            Btn("Settings").Content = T("Settings", "设置");
-            Btn("Guide").Content = T("How to ask", "使用方法");
+            ThemeLabel();
+            Glyph.Icon(Btn("Settings"), "settings", T("Settings", "设置"));
+            Glyph.Icon(Btn("Guide"), "help", T("How to ask  ·  F1", "使用方法  ·  F1"));
+            Glyph.Set(Btn("Timer"), "clock");
+            Glyph.Set(Btn("Ask"), "copy");
+            Glyph.Set(Btn("Pin"), "pin");
+            Glyph.Set(Btn("BarPin"), "pin");
+            Glyph.Set(Btn("Bar"), "bar");
+            Glyph.Set(Btn("OpenBar"), "bar");
+            Glyph.Set(Btn("Import"), "folder");
+            Glyph.Set(Btn("Card"), "export");
+            Glyph.Set(Btn("Focus"), "expand");
+            Glyph.Set(Btn("Return"), "back");
+            Glyph.Set(Btn("Edit"), "mask");
+            Glyph.Set(Btn("Undo"), "undo");
+            Glyph.Set(Btn("Alternative"), "cycle");
+            Label("ModesLabel").Text = T("Ask", "提问");
             Btn("Timer").ToolTip = T("Manual reminder only. Does not control Skydive.", "只设置本地提醒，不会控制 Skydive。");
             Btn("Ask").Content = T("Copy for Skydive", "复制给 Skydive");
             Btn("AskLatin").Content = "复制英文提问 · 中文回答";
             Label("AnswerLabel").Text = T("Answer", "回答");
             UI.Visible(Btn("AskLatin"), prefs.Chinese);
-            Btn("DeleteReply").Content = T("Clear reply", "清空回答");
+            Glyph.Icon(Btn("DeleteReply"), "close", T("Clear reply", "清空回答"));
             Btn("Bar").Content = T("Voice bar", "悬浮朗读条");
             Btn("Bar").ToolTip = prefs.Chord(0);
             Btn("OpenBar").Content = T("Show voice bar", "打开悬浮朗读条");
-            Btn("Expand").Content = T("Board", "复盘板");
-            Btn("Close").ToolTip = T("Hide bar", "隐藏朗读条");
+            Glyph.Icon(Btn("Expand"), "panel", T("Open board", "打开复盘板"));
+            Glyph.Icon(Btn("Close"), "close", T("Hide bar  ·  Esc", "隐藏朗读条  ·  Esc"));
             AutomationProperties.SetName(Btn("Close"), T("Hide voice bar", "隐藏朗读条"));
             Label("Placeholder").Text = T("Answer · Type or paste a line, then press Enter", "回答 · 在这里输入或粘贴一句话，按 Enter 朗读");
             Label("BarHint").Text = T("Answer · Enter to speak", "回答 · 按 Enter 朗读");
@@ -237,7 +279,8 @@ namespace CueReplay
             for (int i = 0; i < modes.Length; ++i)
             {
                 modes[i].Content = prefs.Chinese ? Prompts.Chinese[i] : Prompts.English[i];
-                modes[i].Style = UI.Style(i == goal ? "Soft" : "Plain");
+                modes[i].Style = UI.Style(i == goal ? "SelectedMode" : "Plain");
+                AutomationProperties.SetItemStatus(modes[i], i == goal ? T("Selected", "已选") : "");
                 modes[i].ToolTip = Prompts.Question(i, board.Picks.Length, prefs.Chinese);
             }
         }
@@ -370,6 +413,8 @@ namespace CueReplay
             bool speaking = reader.Speaking;
             bool wait = timing.Waiting;
             string label = speaking ? T("Stop", "停止朗读") : wait ? T("Play now", "立即播放") : T("Read aloud", "朗读");
+            Glyph.Set(Btn("Read"), speaking ? "stop" : "say");
+            Glyph.Set(Btn("Say"), speaking ? "stop" : "say");
             Btn("Read").Content = label;
             Btn("Say").Content = !speaking && !wait ? T("Read", "朗读") : label;
             Btn("Read").Style = Btn("Say").Style = UI.Style(speaking ? "Stop" : "Primary");
@@ -379,7 +424,7 @@ namespace CueReplay
             UI.Visible(Label("Placeholder"), answer.Text.Length == 0);
             UI.Visible(Label("BarHint"), answer.Text.Length == 0);
             Btn("Read").IsEnabled = Btn("Say").IsEnabled = !empty;
-            Btn("DeleteReply").IsEnabled = !empty;
+            UI.Visible(Btn("DeleteReply"), !empty);
             PinUi();
             Status();
         }
@@ -397,7 +442,8 @@ namespace CueReplay
             var notice = Label("Notice");
             notice.Text = status;
             notice.ToolTip = status;
-            notice.Foreground = UI.Brush(help || timing.Waiting || reader.Speaking ? "BlueInk" : "Dim");
+            notice.Foreground = UI.Brush(help || timing.Waiting || reader.Speaking ? "Accent" : "Dim");
+            Label("BarStatus").Foreground = notice.Foreground;
             Label("BarStatus").Text = shortText;
             Label("BarStatus").ToolTip = shortText;
         }

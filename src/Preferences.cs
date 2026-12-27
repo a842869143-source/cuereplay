@@ -12,6 +12,7 @@ namespace CueReplay
         public bool Chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
         public int Seconds = 60;
         public bool Monitor = true;
+        public bool LightTheme;
         public bool Wait = true;
         public string Voice = "";
         public int Rate;
@@ -36,7 +37,8 @@ namespace CueReplay
         public static Preferences Parse(string[] lines)
         {
             var p = new Preferences();
-            if (lines.Length != 7) return p;
+            if (lines.Length != 7 && lines.Length != 8) return p;
+            if (lines.Length == 8) p.LightTheme = lines[7] == "light";
             int value;
             if (lines[0] == "zh" || lines[0] == "en") p.Chinese = lines[0] == "zh";
             if (int.TryParse(lines[1], out value) && Intervals.Contains(value)) p.Seconds = value;
@@ -63,7 +65,7 @@ namespace CueReplay
         public string[] Lines()
         {
             return new[] { Chinese ? "zh" : "en", Seconds.ToString(), Monitor ? "on" : "off",
-                           Wait ? "on" : "off", Voice, Rate.ToString(), Hotkey.ToString() };
+                           Wait ? "on" : "off", Voice, Rate.ToString(), Hotkey.ToString(), LightTheme ? "light" : "dark" };
         }
 
         public bool Save()

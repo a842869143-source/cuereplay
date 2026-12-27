@@ -212,6 +212,12 @@ namespace CueReplay
             var p = new Preferences { Chinese = false, Wait = false, Rate = 3, Monitor = false,
                                       Voice = "Test", Hotkey = 5, Seconds = 300 };
             Is(p.Lines().SequenceEqual(Preferences.Parse(p.Lines()).Lines()), "settings round-trip");
+            var legacy = Preferences.Parse(p.Lines().Take(7).ToArray());
+            Is(!legacy.LightTheme && legacy.Lines().SequenceEqual(p.Lines()), "load preferences from v0.1");
+            p.LightTheme = true;
+            Is(Preferences.Parse(p.Lines()).LightTheme, "light theme persists");
+            Is(!Preferences.Parse(p.Lines().Take(7).Concat(new[]{"invalid"}).ToArray()).LightTheme,
+               "unknown theme uses dark palette");
             var malformed = Preferences.Parse(new[]{"en","-8","maybe","on","\r","99","12"});
             Is(malformed.Monitor && malformed.Voice=="" && malformed.Seconds==60 &&
                 malformed.Rate==0 && malformed.Hotkey==8, "bad preferences use defaults");
@@ -313,6 +319,27 @@ namespace CueReplay
             Main.UpdateLayout();
             Checks.Is(Main.IsLoaded && Find<Grid>("ImageArea").ActualHeight>110,"native window layout");
             Checks.Is(timing.State==Mic.Disabled && !shortcuts.Has(0),"disabled options stay off");
+            var width = Main.Width;
+            var height = Main.Height;
+            Main.Width = Main.MinWidth;
+            Main.Height = Main.MinHeight;
+            Main.UpdateLayout();
+            SetTheme(true);
+            Main.UpdateLayout();
+            Checks.Is(Btn("Focus").Content == null && Btn("Focus").ToolTip != null &&
+                Find<Grid>("Root").Background == UI.Brush("Paper"), "compact native controls keep their names in light mode");
+            Main.Width = width;
+            Main.Height = height;
+            SetTheme(false);
+            Main.UpdateLayout();
+            Checks.Is(Btn("Focus").ActualWidth > 78 && Btn("Focus").Content != null &&
+                Main.ActualWidth >= 920, "native resize restores the full action without clipping");
+            VerifyShotFocus();
+            var key = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(Main), Environment.TickCount, System.Windows.Input.Key.Right)
+                { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent };
+            shots[1].RaiseEvent(key);
+            Checks.Is(key.Handled && board.Picks[1] == 8, "right arrow scrubs the focused frame");
             var owner = new System.Windows.Interop.WindowInteropHelper(Main).Handle;
             using (var keys = new Shortcuts(owner, i => {}))
             {

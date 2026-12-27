@@ -1,6 +1,6 @@
 # What was tested
 
-Evidence for CueReplay 0.1.0, December 2026. The app uses an ordinary Windows text field as a handoff. **No live Skydive task was run for this release.** The results below cover the local components, not successful interaction with a particular account, game, or Skydive version.
+CueReplay 0.2.0 was tested locally on December 27, 2026. The app uses an ordinary Windows text field as a handoff. **No live Skydive task was run for this release.** The results below cover the local components, not successful interaction with a particular account, game, or Skydive version.
 
 ## Frame selection
 
@@ -29,13 +29,13 @@ Reproduce after `.\build.ps1 -Test` with `.\build\Checks.exe --study`. No record
 
 | Check | Evidence | Boundary |
 | --- | --- | --- |
-| Core logic and WPF | `.\build.ps1 -Test -Render` passed 73 assertions. The checks include ordered frame choices, timers, stale and unknown mic state, speech cancellation, localized prompts, region search, undo, masks and PNG pixel comparisons. | Layout renders at 1140×666 and 844×504 logical units, including a 150% render. Real mixed-DPI desktops may differ. |
+| Core logic and WPF | `.\build.ps1 -Test -Render` passed 98 assertions. The checks include ordered frame choices, timers, stale and unknown mic state, speech cancellation, localized prompts, region search, undo, masks and PNG pixel comparisons. | Layout checks cover 1140×666, 844×504 and 836×496 logical units, including a 150% render. Real mixed-DPI desktops may differ. |
 | MP4 | `-Clips` passed six checks using 5 s and 20 s H.264 clips generated with FFmpeg. The shorter file yielded 20 frames. The longer one yielded a ten-frame overview and 48 samples for either a 12 s excerpt or a whole-clip pass. | Clip labels show requested sample times. Windows chooses nearby decoded frames. Other codecs, rotation, protected files and HDR have no coverage here. |
-| Graphics capture | A separate probe captured its own changing Windows Forms window. A short run saw a 320 to 360 pixel width change. A 14.8 s run on a 960 to 1000 pixel wide window retained 45 samples from 3.007 s to 14.709 s. Peak process working set was about 106 MiB including the source window. | A fully off-screen source initially produced black pixels. The probe was rerun on a visible window without activation. There was no capture of a user's applications. No general performance guarantee follows. |
+| Graphics capture | A separate probe captured its own changing Windows Forms window. A short run saw a 320 to 360 pixel width change. Two 14.8 s runs on a 960 to 1000 pixel wide window retained 45 samples (3.029–14.522 s) and 44 samples (3.016–14.703 s). Peak process working set was about 106 MiB including the source window. | A fully off-screen source initially produced black pixels. The probe was rerun on a visible window without activation. There was no capture of a user's applications. No general performance guarantee follows. |
 | Local speech and session ownership | The Windows development probe produced nonempty English and Chinese WAVs in memory. A silent test on a playback endpoint identified its own process and rejected an empty set of owners. Capture endpoints were enumerated without reading samples. | The ownership test used a render stream. Positive detection of actual Skydive microphone use and audible quality on speakers remain untested. |
-| Windows interaction | A development probe registered and released the three default shortcuts, checked the no-activate layered caption flags, wrote through a WPF accessibility peer, raised Enter, and invoked the same cleanup method used on lock. | This tests our own UI path. It does not verify an external agent's ability to select the right field. |
+| Windows interaction | A development probe resized the native window, switched themes, checked keyboard focus on and off a selected frame in both palettes, stepped a frame using the right arrow, registered and released the three default shortcuts, checked the no-activate layered caption flags, wrote through a WPF accessibility peer, raised Enter, and invoked the same cleanup method used on lock. | This tests our own UI path. It does not verify an external agent's ability to select the right field. |
 
-The desktop probes were rerun locally after the prompt, region and export changes. CI runs the portable build, core checks and generated-image comparison. Desktop probes are opt-in because they require an interactive desktop and audio services.
+The [layout tests](../tests/Layout.cs) also check hover without changing picks, masks on preview pixels, clearing the cached preview, theme switching, footer buttons at 392 logical units of dialog height and export sizing for one or two frames. The native app was opened locally at 150% scaling using only the shipped exercise. The search, cancel, mask and question controls were exercised through Windows accessibility. This work used the sample reply, never a private recording. CI runs the portable build, core checks and generated-image comparison. Desktop probes are opt-in because they require an interactive desktop and audio services.
 
 ## Browser checks
 

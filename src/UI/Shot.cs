@@ -15,7 +15,8 @@ namespace CueReplay
         private readonly Image image;
         private readonly Border drag, region;
         private Rect selection = Rect.Empty;
-        private readonly Border header;
+        private readonly Border header, chip, focusRing;
+        private bool current;
         private Point? start;
         private Rect area;
         private readonly int index;
@@ -27,26 +28,31 @@ namespace CueReplay
         public Shot(int i)
         {
             index = i;
-            Margin = new Thickness(5, 0, 5, 0);
-            CornerRadius = new CornerRadius(9);
-            BorderThickness = new Thickness(2);
-            Background = UI.Brush("Harbor");
+            Margin = new Thickness(6, 0, 6, 0);
+            CornerRadius = new CornerRadius(11);
+            BorderThickness = new Thickness(1.5);
+            SetResourceReference(BackgroundProperty, "Chrome");
             Focusable = true;
+            FocusVisualStyle = null;
             Cursor = Cursors.Hand;
             var panel = new DockPanel();
-            header = new Border { Padding = new Thickness(12, 6, 12, 6), CornerRadius = new CornerRadius(6,6,0,0) };
+            header = new Border { Padding = new Thickness(10, 7, 12, 7), CornerRadius = new CornerRadius(9,9,0,0) };
             DockPanel.SetDock(header, Dock.Top);
             var row = new DockPanel();
-            label = new TextBlock { Text = ((char)('A'+i)).ToString(), Foreground = Brushes.White,
-                FontSize = 17, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
-            stamp = new TextBlock { Foreground = Brushes.White, FontSize = 15,
-                FontFamily = new FontFamily("Bahnschrift, Segoe UI"), Margin = new Thickness(12,0,0,0),
+            label = new TextBlock { Text = ((char)('A'+i)).ToString(), FontSize = 12, FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            chip = new Border { Width = 21, Height = 20, Child = label, CornerRadius = new CornerRadius(5) };
+            stamp = new TextBlock { FontSize = 13.5,
+                FontFamily = (FontFamily)Application.Current.FindResource("Numbers"), Margin = new Thickness(10,0,0,0),
                 VerticalAlignment = VerticalAlignment.Center };
-            action = new TextBlock { Foreground = Brushes.White, FontSize = 12,
-                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-            row.Children.Add(label); row.Children.Add(stamp); row.Children.Add(action);
+            action = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Right };
+            // Focus can move between A, B and C independently of the active time selection.
+            focusRing = new Border { Child = chip, CornerRadius = new CornerRadius(9), Margin = new Thickness(-4),
+                BorderThickness = new Thickness(2), Padding = new Thickness(2) };
+            row.Children.Add(focusRing); row.Children.Add(stamp); row.Children.Add(action);
             header.Child = row; panel.Children.Add(header);
-            photo = new Grid { ClipToBounds = true, Background = UI.Brush("Harbor") };
+            photo = new Grid { ClipToBounds = true, Background = UI.Brush("Stage") };
             image = new Image { Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
             RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
             drag = new Border { Background = Brushes.Black, BorderThickness = new Thickness(1),
@@ -57,7 +63,11 @@ namespace CueReplay
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
                 Visibility = Visibility.Collapsed, IsHitTestVisible = false };
             photo.Children.Add(image); photo.Children.Add(region); photo.Children.Add(drag);
-            photo.SizeChanged += delegate { DrawSelection(); };
+            photo.SizeChanged += delegate
+            {
+                photo.Clip = new RectangleGeometry(new Rect(0, -10, photo.ActualWidth, photo.ActualHeight+10), 9, 9);
+                DrawSelection();
+            };
             panel.Children.Add(photo);
             Child = panel;
             MouseLeftButtonDown += Begin;
@@ -72,8 +82,22 @@ namespace CueReplay
                     e.Handled = true;
                 }
             };
-            GotKeyboardFocus += delegate { BorderBrush = UI.Brush("Amber"); };
-            LostKeyboardFocus += delegate { BorderBrush = header.Background; };
+            GotKeyboardFocus += delegate { Edge(); };
+            LostKeyboardFocus += delegate { Edge(); };
+            MouseEnter += delegate { Edge(); };
+            MouseLeave += delegate { Edge(); };
+        }
+
+        private void Edge()
+        {
+            focusRing.BorderBrush = IsKeyboardFocused ? UI.Brush("FocusInk") : Brushes.Transparent;
+            BorderBrush = UI.Brush(current ? "AccentBorder" : IsMouseOver ? "Dim" : "Rule");
+        }
+
+        public double FittedHeight(double width)
+        {
+            return image.Source == null || image.Source.Width <= 0 ? 0 :
+                Math.Max(0,width) * image.Source.Height / image.Source.Width;
         }
 
         public void Load(BitmapSource source, string time)
@@ -102,9 +126,14 @@ namespace CueReplay
             DrawSelection();
             masking = edit || finding;
             drag.Background = finding ? new SolidColorBrush(Color.FromArgb(48,255,206,98)) : Brushes.Black;
-            header.Background = UI.Brush(selected ? "Blue" : "Harbor");
-            BorderBrush = IsKeyboardFocused ? UI.Brush("Amber") : header.Background;
+            current = selected;
+            chip.Background = UI.Brush(selected ? "Amber" : "Raised");
+            label.Foreground = UI.Brush(selected ? "OnAmber" : "Muted");
+            stamp.Foreground = UI.Brush(selected ? "Harbor" : "Muted");
+            action.Foreground = UI.Brush("Accent");
+            Edge();
             action.Text = selected ? verb : "";
+            AutomationProperties.SetItemStatus(this, action.Text);
             Cursor = masking ? Cursors.Cross : Cursors.Hand;
         }
 
@@ -116,7 +145,8 @@ namespace CueReplay
                                           source.PixelWidth, source.PixelHeight);
             if (!masking || !area.Contains(pos))
             {
-                if (e.ClickCount >= 2) Enlarge(index); else Select(index);
+                if (e.ClickCount >= 2) Enlarge(index);
+                else { Focus(); Select(index); }
             }
             else
             {

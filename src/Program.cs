@@ -11,8 +11,8 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyDescription("A local Windows reply bar and moment review board for Skydive")]
 [assembly: AssemblyProduct("CueReplay")]
 [assembly: AssemblyCompany("CueReplay contributors")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 namespace CueReplay
 {

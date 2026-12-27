@@ -24,7 +24,8 @@ namespace CueReplay
         private void Scene(Point pos, int ticks, int click = 0)
         {
             var root = (FrameworkElement)Main.Content;
-            FitContents(H);
+            FitContents(H,W);
+            root.UpdateLayout();
             root.Measure(new Size(W,H));
             root.Arrange(new Rect(0,0,W,H));
             root.UpdateLayout();
@@ -38,7 +39,7 @@ namespace CueReplay
                     g.PushTransform(new TranslateTransform(Math.Round(pos.X),Math.Round(pos.Y)));
                     if (click > 0) g.DrawEllipse(new SolidColorBrush(Color.FromArgb(60,255,202,76)),
                         new Pen(UI.Brush("Amber"),2),new Point(0,0),click,click);
-                    g.DrawGeometry(Brushes.White,new Pen(UI.Brush("Harbor"),2) { LineJoin=PenLineJoin.Round },pointer);
+                    g.DrawGeometry(Brushes.White,new Pen(UI.Brush("Slate"),2) { LineJoin=PenLineJoin.Round },pointer);
                     g.Pop();
                 }
                 screen.Render(overlay);
@@ -80,6 +81,9 @@ namespace CueReplay
                 var rail=Find<Border>("Rail");
                 var old=Locate(rail,7.5/13,.5);
                 var start=Locate(rail,2.5/13,.5);
+                PreviewAt(rail.ActualWidth*7.5/13);
+                Scene(old,6);
+                HidePreview();
                 Scene(old,2,10);
                 for(int i=6;i>=2;i--)
                 {

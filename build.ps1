@@ -40,6 +40,7 @@ try {
     }
     $resources = @('/resource:src\UI\Theme.xaml,Theme.xaml','/resource:src\UI\Main.xaml,Main.xaml',
         '/resource:src\UI\Bar.xaml,Bar.xaml','/resource:build\Logo.png,Logo.png',
+        '/resource:docs\art\canyon.jpg,Canyon.jpg',
         '/win32icon:build\CueReplay.ico','/win32manifest:src\app.manifest')
     $sources = @(Get-ChildItem -LiteralPath 'src' -Filter '*.cs' -File -Recurse |
         Sort-Object FullName | ForEach-Object FullName)

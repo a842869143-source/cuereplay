@@ -35,14 +35,14 @@
   </a>
 </p>
 
-<p align="center"><sub>Windows walkthrough with a prewritten practice answer. <a href="docs/images/area-en.png">Static view</a></sub></p>
+<p align="center"><sub>Windows interface with a scripted pointer and a sample reply. &nbsp; <a href="docs/images/board-en.png">Dark</a> · <a href="docs/images/board-light-en.png">Light</a> · <a href="docs/images/preview-en.png">Frame preview</a></sub></p>
 
 ## Find the moment you missed
 
 **That warning in the corner was gone before you could read it.** Open a clip, or start buffering one visible window before you try again. The app keeps the most recent 12 seconds in memory.
 
 1. **Freeze** with <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>. Compare the lead-up, a change and the final frame.
-2. **Narrow it down.** Choose **Find a change** and draw around the warning. **Next change** shows up to three different moments in that area. Scrub the filmstrip for an exact pick.
+2. **Narrow it down.** Choose **Find a change** and draw around the warning. **Next change** shows up to three different moments in that area. Hover to preview a frame, then drag or use the arrow keys to fine-tune your pick.
 3. **Ask for one hint.** Cover private details with **Mask**, copy the question and submit it to Skydive yourself. You can also export a PNG to ask a friend. Your answer stays out of the image by default.
 
 [Try the flight in your browser](https://a842869143-source.github.io/cuereplay/?lang=en) · [Use an MP4 or screenshots](docs/guide.md#find-the-moment) · [See where frame selection fails](docs/validation.md#frame-selection)

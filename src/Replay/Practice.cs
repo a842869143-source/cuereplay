@@ -5,14 +5,15 @@ using System.Drawing.Imaging;
 
 namespace CueReplay
 {
-    // Original practice scene. All geometry is drawn here. It never samples the desktop.
+    // Static embedded canyon with a procedural flight and gate. No desktop capture.
     internal static class Practice
     {
         public static Board Create()
         {
             var frames = new Frame[13];
-            for (int i = 0; i < frames.Length; i++)
-                using (var bmp = Scene(i / 12f)) frames[i] = Frame.FromImage(bmp, i * 400);
+            using (var canyon = Landscape())
+                for (int i = 0; i < frames.Length; i++)
+                    using (var bmp = Scene(i / 12f, canyon)) frames[i] = Frame.FromImage(bmp, i * 400);
             var board = new Board(frames, 4800, false);
             board.Picks[0] = 0;
             board.Picks[1] = 7;
@@ -40,28 +41,6 @@ namespace CueReplay
                     g.FillPath(b, path);
                 }
             }
-        }
-
-        private static void Wall(Graphics g, float x, float y, float scale, bool flip)
-        {
-            var saved = g.Save();
-            g.TranslateTransform(x, y);
-            g.ScaleTransform(flip ? -scale : scale, scale);
-            Shape(g, "152E53", -120,400, -100,60, -22,-22, 49,-40, 138,-15, 146,50, 218,74, 240,180, 293,232, 305,370);
-            Shape(g, "446387", -20,-20, 51,-40, 138,-15, 146,50, 107,78, 111,164, 60,216, 84,81, 26,63);
-            Shape(g, "7197A9", 138,-15, 146,50, 107,78, 115,27);
-            Shape(g, "E4B698", 51,-40, 138,-15, 119,-8, 72,-14, 11,6, -44,-1);
-            Shape(g, "2D5379", 146,50, 218,74, 240,180, 293,232, 260,244, 188,216, 187,157, 142,133);
-            Shape(g, "6284A2", 147,51, 218,74, 189,81, 146,70);
-            Shape(g, "102949", -74,272, 18,245, 87,295, 154,236, 230,245, 280,310, 340,342, 364,411, -100,410);
-            Shape(g, "2C496A", 72,300, 154,236, 233,246, 176,248, 120,323, 64,398);
-            for (int i = 0; i < 12; i++)
-            {
-                float xx = -34 + i * 10;
-                float s = (float)(8 + (i * 23) % 35);
-                Shape(g, "193C58", xx-8,-24, xx,-25-s, xx+9,-24);
-            }
-            g.Restore(saved);
         }
 
         private static void Gate(Graphics g, float x, float y, float radius, float t)
@@ -110,6 +89,7 @@ namespace CueReplay
             {
                 float a = -radius * .55f + i * radius * .19f;
                 float d = radius * .13f;
+                Shape(g, "233B55", a-2,3, a+d,-d, a+d*1.6f+1,-d+3, a+d*.6f+1,3, a+d*1.6f+1,d+3, a+d,d+3);
                 Shape(g, "FCFFE3", a,0, a+d,-d, a+d*1.6f,-d, a+d*.6f,0, a+d*1.6f,d, a+d,d);
             }
             Glow(g, 0, -radius, radius * .4f, Color.FromArgb(150, active));
@@ -134,6 +114,9 @@ namespace CueReplay
                 Shape(g, "F66933", 48,-22, 53,-43, 63,-38, 62,-18);
                 Shape(g, "567486", 34,27, 57,13, 66,42, 47,41);
                 Shape(g, "16304C", 31,24, 70,28, 64,47, 31,44);
+                Shape(g, "375875", 70,32, 93,36, 81,40, 70,40);
+                Shape(g, "DD4523", 115,32, 134,34, 146,40, 129,39);
+                Shape(g, "E8AA65", 44,3, 55,-19, 58,-14, 55,9);
                 Shape(g, "61EAF4", 39,29, 63,31, 60,40, 39,38);
                 Glow(g, 49,37, 36, Color.FromArgb(220, C("83FAFF")));
                 using (var p = new Pen(Color.FromArgb(123, C("A1F8FF")), 5))
@@ -142,41 +125,30 @@ namespace CueReplay
             }
             Shape(g, "FCF3DE", -18,18, -14,-35, 0,-58, 15,-35, 21,18, 0,54);
             Shape(g, "14334C", -11,-13, 0,-38, 11,-13, 14,11, -14,11);
+            Shape(g, "49809B", -9,-12, 0,-34, 1,-29, -5,8, -12,8);
             Shape(g, "FF6427", -17,22, 0,28, 20,21, 4,50, -6,50);
             g.Restore(saved);
         }
 
-        public static Bitmap Scene(float t) { return Scene(t, false); }
-        internal static Bitmap Scene(float t, bool backdrop)
+        private static Bitmap Landscape()
         {
-            const int w = 960, h = 540;
-            var bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb);
+            using (var stream = UI.Resource("Canyon.jpg"))
+            using (var source = Image.FromStream(stream))
+                return new Bitmap(source, 960, 540);
+        }
+
+        public static Bitmap Scene(float t)
+        {
+            using (var canyon = Landscape()) return Scene(t, canyon);
+        }
+
+        private static Bitmap Scene(float t, Bitmap canyon)
+        {
+            var bmp = new Bitmap(960, 540, PixelFormat.Format24bppRgb);
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var sky = new LinearGradientBrush(new Rectangle(0,0,w,330),C("6498D4"),C("FFE7BC"),90f))
-                    g.FillRectangle(sky,0,0,w,330);
-                Glow(g, 681,133,218,Color.FromArgb(248,C("FFDC91")));
-                using (var sun = new SolidBrush(C("FFF6CC"))) g.FillEllipse(sun,639,92,85,85);
-                Shape(g, "F6D6BD", 8,157, 159,121, 260,155, 355,153, 499,180, 109,171);
-                Shape(g, "FDE5C9", 602,163, 717,146, 784,143, 871,113, 997,165);
-                Shape(g, "8793B0", 0,252, 148,179, 236,220, 395,132, 461,218, 502,188, 595,243, 766,170, 958,223, 970,360, 0,332);
-                Shape(g, "FDE8D6", 284,194, 396,132, 439,189, 396,167, 365,188, 368,171);
-                Shape(g, "58779B", 0,259, 264,208, 430,290, 565,249, 612,262, 813,201, 980,234, 980,332, 0,330);
-                using (var sea = new LinearGradientBrush(new Rectangle(0,277,w,265),C("80C9D5"),C("145477"),90f))
-                    g.FillRectangle(sea,0,277,w,265);
-                var random = new Random(139);
-                using (var glint = new Pen(Color.FromArgb(112,C("B5E4EB")), 2))
-                for(int j=0;j<115;j++)
-                {
-                    float px = random.Next(w);
-                    float py = 278 + (random.Next(300) + t*80) % 270;
-                    g.DrawLine(glint,px,py,px+(py-255)*.33f,py);
-                }
-                Shape(g, "284766", 0,212, 243,241, 279,278, 343,292, 374,339, 217,365, 0,345);
-                Wall(g, 64 - 130*t, 127 - 37*t, 1.05f + .26f*t, false);
-                Wall(g, 888 + t*110, 156-t*52, 1.06f+.38f*t, true);
-                if (backdrop) return bmp;
+                g.DrawImageUnscaled(canyon,0,0);
                 Gate(g, 461-178*t*t, 226+39*t, 69+146*t*t, t);
                 Craft(g, 459+t*126, 374-t*21, -7+t*28);
                 using (var dark = new SolidBrush(Color.FromArgb(190,C("102943"))))

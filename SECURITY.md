@@ -10,7 +10,7 @@ The Windows executable contains no networking client, telemetry, update checker,
 - Clear, board replacement and session lock cleanup discard the current board, answer and undo history. Memory release is not secure erasure. The OS may retain recent file entries, paging data, crash artifacts, clipboard history or synced copies.
 - Copy buttons replace your clipboard with a fixed question or instruction. The app does not watch clipboard changes. It only speaks text in its own field through the chosen Windows speech voice.
 - The default optional mic check compares process IDs for `Skydive.exe` in this Windows session with owners of active Core Audio capture sessions. No sound samples are read. This check can be disabled in Settings. It cannot verify whether a task is running, muted or consuming an allowance.
-- Changing settings or language saves only preferences to `%LOCALAPPDATA%\CueReplay\preferences-v1.txt`. To reset, close CueReplay and remove that preferences file. User-selected PNG exports stay wherever you saved them.
+- Changing the theme, settings or language saves only preferences to `%LOCALAPPDATA%\CueReplay\preferences-v1.txt`. The app accepts the original seven-line format and adds an eighth line for the theme on save. To reset, close CueReplay and remove that preferences file. User-selected PNG exports stay wherever you saved them.
 
 The hosted exercise loads static files from GitHub Pages. The offline exercise has those assets embedded. Neither exercise asks for screen or mic access. Browser speech selects only a voice reported as local by the browser. A browser or operating system may still have its own policies.
 

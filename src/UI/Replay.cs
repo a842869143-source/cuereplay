@@ -23,6 +23,7 @@ namespace CueReplay
         private int[][] options;
         private int optionIndex;
         private int expanded = -1;
+        private int previewIndex = -1;
         private readonly Redaction cover = new Redaction();
         private Shot[] shots = new Shot[0];
         private string captureError = "";
@@ -42,59 +43,120 @@ namespace CueReplay
             var rail = Find<Border>("Rail");
             rail.MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e)
             {
+                HidePreview();
                 rail.Focus();
                 rail.CaptureMouse();
                 Seek(e.GetPosition(rail).X);
             };
             rail.MouseMove += delegate(object o, MouseEventArgs e)
             {
-                if (rail.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed) Seek(e.GetPosition(rail).X);
+                double x = e.GetPosition(rail).X;
+                if (rail.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed) Seek(x);
+                else if (e.LeftButton == MouseButtonState.Released) PreviewAt(x);
             };
+            rail.MouseLeave += delegate { HidePreview(); };
             rail.MouseLeftButtonUp += delegate { rail.ReleaseMouseCapture(); };
-            rail.KeyDown += delegate(object o, KeyEventArgs e)
-            {
-                if (e.Key == Key.Left || e.Key == Key.Right)
-                {
-                    Step(e.Key == Key.Left ? -1 : 1);
-                    e.Handled = true;
-                }
-                if (e.Key >= Key.A && e.Key <= Key.C)
-                {
-                    Select(e.Key - Key.A);
-                    e.Handled = true;
-                }
-            };
+            rail.KeyDown += ScrubKey;
+            Main.Deactivated += delegate { HidePreview(); };
             rail.GotKeyboardFocus += delegate { rail.BorderBrush = UI.Brush("Amber"); rail.BorderThickness = new Thickness(2); };
             rail.LostKeyboardFocus += delegate { rail.BorderThickness = new Thickness(0); };
-            rail.SizeChanged += delegate { Markers(); };
+            rail.SizeChanged += delegate { HidePreview(); Markers(); };
+            Find<Grid>("ImageArea").SizeChanged += delegate { FitGallery(); };
+            Find<Canvas>("Ruler").SizeChanged += delegate { Ticks(); };
         }
 
         private void SizeStudio()
         {
-            double h = Find<Grid>("Root").ActualHeight;
-            FitContents(h);
+            var root = Find<Grid>("Root");
+            FitContents(root.ActualHeight, root.ActualWidth);
         }
 
-        private void FitContents(double h)
+        // The footage keeps the flexible row. Compact the workbench before shrinking images.
+        private void FitContents(double h, double w = 0)
         {
-            bool tight = h > 0 && h < 610;
-            bool mini = h > 0 && h < 535;
-            Find<Grid>("Root").RowDefinitions[0].Height = new GridLength(tight ? 50 : 58);
-            Label("SceneTitle").FontSize = tight ? 21 : 24;
-            Find<DockPanel>("Headline").Margin = new Thickness(0, tight ? 9 : 18, 0, tight ? 8 : 14);
-            Find<UniformGrid>("Strip").Height = tight ? 28 : 44;
-            Find<DockPanel>("Tools").Margin = new Thickness(0, tight ? 2 : 6, 0, tight ? 5 : 13);
-            Find<DockPanel>("ModePanel").Margin = new Thickness(0, tight ? 6 : 15, 0, tight ? 7 : 12);
-            Find<DockPanel>("Foot").Margin = new Thickness(0, 0, 0, tight ? 5 : 11);
-            Find<Grid>("Film").Margin = new Thickness(0, tight ? 6 : 13, 0, 1);
-            answer.Height = tight ? 48 : 62;
-            if (mini)
+            bool tight = h > 0 && h < 635;
+            bool mini = h > 0 && h < 555;
+            bool narrow = w > 0 && w < 990;
+            double gutter = narrow ? 18 : 27;
+            var root = Find<Grid>("Root");
+            root.RowDefinitions[0].Height = new GridLength(mini ? 43 : tight ? 48 : 56);
+            Find<Grid>("Studio").Margin = Find<StackPanel>("Desk").Margin = Find<DockPanel>("Header").Margin = new Thickness(gutter,0,gutter,0);
+            Label("SceneTitle").FontSize = tight ? 19 : 22;
+            Find<DockPanel>("Headline").Margin = new Thickness(0, mini ? 5 : tight ? 9 : 18, 0, mini ? 5 : tight ? 9 : 14);
+            Find<UniformGrid>("Strip").Height = mini ? 27 : tight ? 34 : 46;
+            Find<Canvas>("Ruler").Height = mini ? 0 : 25;
+            Find<DockPanel>("Tools").Margin = new Thickness(0, tight ? 3 : 8, 0, mini ? 4 : tight ? 6 : 14);
+            Find<DockPanel>("ModePanel").Margin = new Thickness(0, mini ? 5 : tight ? 8 : 16, 0, mini ? 5 : tight ? 7 : 13);
+            Find<DockPanel>("Foot").Margin = new Thickness(0, 0, 0, tight ? 4 : 11);
+            Find<Grid>("Film").Margin = new Thickness(0, mini ? 6 : tight ? 4 : 11, 0, 0);
+            Find<Viewbox>("EmptyArt").Height = tight ? 33 : 52;
+            UI.Visible(Label("ModesLabel"), !narrow);
+            foreach (var m in modes)
+                if (m != null) m.Padding = new Thickness(narrow ? 7 : 12,4,narrow ? 7 : 12,4);
+            answer.Height = tight ? 48 : 58;
+            Btn("Read").Margin = new Thickness(tight ? 5 : 8);
+            Label("Brief").FontSize = mini ? 13 : 15;
+            Label("Brief").LineHeight = mini ? 18 : 23;
+            if (board != null) { FitTools(w); FitGallery(); }
+        }
+
+        private void FitGallery()
+        {
+            if (board == null || board.Empty || board.Picks.Length == 0) return;
+            var stage = Find<Grid>("ImageArea");
+            var gallery = Find<UniformGrid>("Shots");
+            if (stage.ActualWidth < 10) return;
+            double pane = (stage.ActualWidth + 12)/(expanded < 0 ? board.Picks.Length : 1) - 15;
+            double height = 0;
+            for (int i=0; i<shots.Length; ++i)
+                if (expanded < 0 || i == expanded) height = Math.Max(height, shots[i].FittedHeight(pane));
+            gallery.MaxHeight = height < 1 ? double.PositiveInfinity : Math.Ceiling(height + 37);
+            // A single image or zoom should not stretch its header across empty black space.
+            bool solo = expanded >= 0 || shots.Length == 1;
+            gallery.MaxWidth = solo && height > 0 && stage.ActualHeight > 37
+                ? Math.Max(220, Math.Ceiling(pane * (stage.ActualHeight - 37)/height) + 15)
+                : double.PositiveInfinity;
+            gallery.HorizontalAlignment = solo ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+            gallery.VerticalAlignment = VerticalAlignment.Center;
+        }
+
+        private void FitTools(double w)
+        {
+            bool crowded = (w > 0 && w < 1020) || options != null || cover.Count > 0;
+            bool tiny = w > 0 && w < 920;
+            foreach (var name in new[] { "FindArea", "Edit", "Card", "Focus", "Alternative", "Undo" })
+                Btn(name).Padding = new Thickness(crowded ? 7 : 10,4,crowded ? 7 : 10,4);
+            bool hint = !crowded || (options == null && cover.Count == 0 && !tiny) || board.Frames.Length <= 3;
+            if (!board.Empty)
             {
-                Find<DockPanel>("Headline").Margin = new Thickness(0,7,0,6);
-                Find<UniformGrid>("Strip").Height = 23;
-                Find<DockPanel>("Tools").Margin = new Thickness(0,2,0,3);
-                Find<DockPanel>("ModePanel").Margin = new Thickness(0,5,0,6);
+                var scene = Label("SceneInfo");
+                string summary = (sample ? T("Practice flight", "飞行示例") : board.Video ? "MP4" :
+                    board.Imported ? T("Images", "截图") : T("Window", "窗口采样")) +
+                    "  ·  " + board.Frames.Length + T(" frames", " 帧");
+                string context = masking ? T("Drag to mask all frames", "拖动框选，遮挡全部画面") :
+                    !focus && (finding || options != null) ? T("Amber box compares only", "黄框只比较变化，不会遮挡") :
+                    StaleFrame() ? T("Check the last frame", "请检查末帧是否有效") : "";
+                scene.Text = context == "" ? summary : context;
+                scene.ToolTip = context == "" ? summary : Label("Tip").Text;
+                scene.Foreground = UI.Brush(context == "" ? "Dim" : "Accent");
             }
+            UI.Visible(Label("Tip"), hint);
+            UI.Visible(Find<Border>("HintDivider"), hint);
+            if (tiny && !focus)
+                Glyph.Icon(Btn("Focus"), "expand", T("Clean view", "专注复盘"));
+            else
+            {
+                Btn("Focus").Content = T("Clean view", "专注复盘");
+                Btn("Focus").ClearValue(AutomationProperties.NameProperty);
+                Btn("Focus").ClearValue(ToolTipService.ToolTipProperty);
+            }
+        }
+
+        private bool StaleFrame()
+        {
+            if (board.Imported || board.Empty) return false;
+            var last = board.Frames.Last();
+            return (!board.Video && board.End - last.Ms > 2000) || last.Signature.Max() < 12;
         }
 
         private static string Cue(bool zh)
@@ -196,6 +258,7 @@ namespace CueReplay
             {
                 var shot = new Shot(i);
                 shot.Select += Select;
+                shot.KeyDown += ScrubKey;
                 shot.Enlarge += index => { Present(expanded == index ? -1 : index); };
                 shot.BoxDrawn += UseBox;
                 shots[i] = shot;
@@ -209,6 +272,7 @@ namespace CueReplay
 
         private void PaintFrames()
         {
+            HidePreview();
             var strip = Find<UniformGrid>("Strip");
             strip.Children.Clear();
             int count = Math.Min(board.Frames.Length, 22);
@@ -216,7 +280,7 @@ namespace CueReplay
             {
                 int n = Math.Min(board.Frames.Length - 1, (int)((i + .5) * board.Frames.Length / count));
                 var tile = new Image { Source = cover.Render(board.Frames[n], 112), Stretch = Stretch.UniformToFill };
-                strip.Children.Add(new Border { Child = tile, ClipToBounds = true, Opacity = .73,
+                strip.Children.Add(new Border { Child = tile, ClipToBounds = true, Opacity = .82,
                     Margin = new Thickness(.75, 0, .75, 0) });
             }
             for (int i = 0; i < board.Picks.Length; i++) PaintFrame(i);
@@ -241,11 +305,67 @@ namespace CueReplay
             if (!board.Empty) MoveTo(board.Picks[board.Selected] + delta);
         }
 
+        private void ScrubKey(object sender, KeyEventArgs e)
+        {
+            if (focus || e.Handled || Keyboard.Modifiers != ModifierKeys.None) return;
+            if (e.Key == Key.Left || e.Key == Key.Right)
+            {
+                if (sender is Shot) Select(Array.IndexOf(shots, (Shot)sender));
+                Step(e.Key == Key.Left ? -1 : 1);
+            }
+            else if (e.Key >= Key.A && e.Key <= Key.C)
+            {
+                Select(e.Key - Key.A);
+                if (sender is Shot && !board.Empty) shots[board.Selected].Focus();
+            }
+            else return;
+            HidePreview();
+            e.Handled = true;
+        }
+
+        private int FrameAt(double x)
+        {
+            double width = Math.Max(1, Find<Border>("Rail").ActualWidth);
+            int index = (int)Math.Floor(board.Frames.Length * x / width);
+            return Math.Max(0, Math.Min(board.Frames.Length - 1, index));
+        }
+
         private void Seek(double x)
         {
-            if (board.Empty) return;
-            double width = Math.Max(1, Find<Border>("Rail").ActualWidth);
-            MoveTo((int)Math.Floor(board.Frames.Length * x / width));
+            if (!board.Empty) MoveTo(FrameAt(x));
+        }
+
+        private void HidePreview()
+        {
+            if (previewIndex < 0) return;
+            previewIndex = -1;
+            Find<Image>("PreviewFrame").Source = null;
+            UI.Visible(Find<Border>("Preview"), false);
+            UI.Visible(Find<Canvas>("PointerLine"), false);
+        }
+
+        private void PreviewAt(double x)
+        {
+            if (board.Empty || board.Frames.Length <= 3 || focus) return;
+            var rail = Find<Border>("Rail");
+            if (rail.ActualWidth < 200) return;
+            int index = FrameAt(x);
+            if (previewIndex == index) return;
+            var card = Find<Border>("Preview");
+            // Use the same redacted bitmap path as the board. Do not move a pick on hover.
+            Find<Image>("PreviewFrame").Source = cover.Render(board.Frames[index], 368);
+            Label("PreviewTime").Text = board.Stamp(index);
+            previewIndex = index;
+            UI.Visible(card,true);
+            card.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
+            double center = rail.ActualWidth * (index + .5) / board.Frames.Length;
+            double width = card.DesiredSize.Width;
+            Canvas.SetLeft(card, 4 + Math.Max(0,Math.Min(rail.ActualWidth-width,center-width/2)));
+            Canvas.SetBottom(card, Find<Border>("Track").ActualHeight + 5);
+            var needle = Find<Border>("Needle");
+            needle.Height = rail.ActualHeight;
+            Canvas.SetLeft(needle,center-1);
+            UI.Visible(Find<Canvas>("PointerLine"),true);
         }
 
         private void MoveTo(int index)
@@ -253,7 +373,8 @@ namespace CueReplay
             if (board.Empty) return;
             int was = board.Picks[board.Selected];
             board.Move(index);
-            if (was != board.Picks[board.Selected]) PaintFrame(board.Selected);
+            if (was == board.Picks[board.Selected]) return;
+            PaintFrame(board.Selected);
             RefreshMarks();
         }
 
@@ -262,6 +383,7 @@ namespace CueReplay
             if (board == null) return;
             bool any = !board.Empty;
             UI.Visible(Find<Grid>("Film"), !focus && board.Frames.Length > 3);
+            UI.Visible(Find<StackPanel>("Transport"), !focus && board.Frames.Length > 3);
             UI.Visible(Find<DockPanel>("Tools"), any && !focus);
             UI.Visible(Btn("FindArea"), board.Frames.Length > 3);
             UI.Visible(Btn("Alternative"), options != null && options.Length > 1 && !masking);
@@ -269,13 +391,19 @@ namespace CueReplay
                 Btn("Alternative").Content = T("Next change  ", "换一个  ") + (optionIndex+1) + "/" + options.Length;
             Btn("FindArea").Content = finding ? T("Cancel search", "取消框选") : savedPicks == null
                 ? T("Find a change", "框选找变化") : T("Undo search", "恢复原选帧");
-            Btn("FindArea").Style = UI.Style(finding ? "Primary" : "Plain");
-            Btn("FindArea").ToolTip = T("Drag around a small area to pick frames by changes there. This does not hide anything.",
-                "圈出一块想看的区域，按这里的变化重新选帧。黄框不会遮挡内容。");
+            Btn("FindArea").Style = UI.Style(finding ? "Active" : "Plain");
+            Glyph.Set(Btn("FindArea"), savedPicks != null ? "undo" : "scan");
+            Btn("FindArea").ToolTip = finding
+                ? T("Cancel drawing and keep your current frames. You can also press Esc.", "取消框选，保留当前画面。也可按 Esc。")
+                : savedPicks != null
+                ? T("Clear the amber outline and restore your original frames. Masks stay in place.",
+                    "移除黄框，恢复框选前的画面。已添加的黑色遮挡会保留。")
+                : T("Drag around a small area to compare changes. An amber box leaves all details visible.",
+                    "圈出一块想看的区域，按这里的变化重新选帧。黄框不会遮挡内容。");
             Btn("Undo").Content = T("Undo mask", "撤销遮挡");
             UI.Visible(Btn("Undo"), cover.Count > 0);
             Btn("Edit").Content = masking ? T("Done masking", "完成遮挡") : T("Mask", "遮挡");
-            Btn("Edit").Style = UI.Style(masking ? "Primary" : "Plain");
+            Btn("Edit").Style = UI.Style(masking ? "Active" : "Plain");
             string verb = focus ? "" : finding ? T("Draw box", "框选") : masking ? T("Mask", "遮挡") :
                 board.Frames.Length > 3 ? T("Selected", "已选") : "";
             for (int i = 0; i < shots.Length; ++i)
@@ -283,49 +411,95 @@ namespace CueReplay
                 bool chosen = !focus && i == board.Selected;
                 shots[i].SetState(chosen, masking, chosen ? verb : "", finding, focus || masking ? Rect.Empty : region);
                 UI.Visible(shots[i], expanded < 0 || expanded == i);
-                shots[i].ToolTip = finding ? Btn("FindArea").ToolTip : masking ? T("Drag to cover an area", "拖动框选遮挡区域") :
+                shots[i].ToolTip = finding ? T("Drag around the area to compare.", "拖动圈出要比较的区域。") : masking ? T("Drag to cover an area", "拖动框选遮挡区域") :
                     T("Double-click to zoom", "双击放大或还原");
             }
             if (any)
             {
                 var at = board.Selected;
                 var i = board.Picks[at];
+                Label("FrameCount").Text = (i + 1).ToString("00") + " / " + board.Frames.Length.ToString("00");
+                Label("FrameCount").ToolTip = board.Stamp(i);
                 Btn("Back").IsEnabled = i > (at == 0 ? 0 : board.Picks[at-1] + 1);
                 Btn("Next").IsEnabled = i < (at == shots.Length-1 ? board.Frames.Length-1 : board.Picks[at+1]-1);
                 var tip = Label("Tip");
                 tip.Text = masking ? T("Drag a box on any image. It covers that area in every frame.", "拖动框选一个区域，同一位置会在全部画面中遮住。") :
                     board.Frames.Length > 3 ?
-                    T("Select A, B or C, then scrub the strip. Double-click to zoom.", "点 A、B 或 C，再拖动时间条换帧。双击画面放大。") :
+                    T("Select a frame and scrub. Double-click to zoom.", "选中画面后拖动时间轴，双击放大。") :
                     T("Double-click to zoom. Mask private details before asking.", "双击画面放大。提问前可遮挡隐私。");
-                if (!board.Imported && ((!board.Video && board.End - board.Frames.Last().Ms > 2000) ||
-                     board.Frames.Last().Signature.Max() < 12))
+                if (StaleFrame())
                     tip.Text = T("Last frame is stale or dark. Check the source before asking.", "最后画面已过期或过暗，请先检查来源。");
-                if (finding) tip.Text = T("Drag around the area to compare. This is not a mask.", "拖动圈出要比较的区域。黄框不会遮挡内容。");
+                if (finding) tip.Text = T("Drag around a change on any frame.", "在任意画面拖动，圈出想比较的区域。");
+                else if (options != null && !masking) tip.Text = T("An amber outline compares frames without hiding details.",
+                    "黄框只用来比较变化，隐私内容请用黑色遮挡。");
                 tip.ToolTip = tip.Text;
-                Find<Border>("Rail").ToolTip = board.Stamp(i);
+                FitTools(Find<Grid>("Root").ActualWidth);
+                AutomationProperties.SetItemStatus(Find<Border>("Rail"), board.Stamp(i));
             }
+            FitGallery();
             Markers();
+        }
+
+        private void Ticks()
+        {
+            var ruler = Find<Canvas>("Ruler");
+            ruler.Children.Clear();
+            if (board == null || board.Frames.Length <= 3 || focus || ruler.ActualWidth < 10 || ruler.Height == 0) return;
+            int count = board.Frames.Length;
+            double width = ruler.ActualWidth;
+            // The rail seeks by frame index. Mark observed sample times, not an assumed frame rate.
+            int maxDivisions = Math.Min(count - 1, Math.Max(2, Math.Min(8, (int)(width / 148))));
+            int divisions = maxDivisions;
+            for (int d=maxDivisions; d>=Math.Max(3, maxDivisions-2); --d)
+                if ((count-1)%d == 0) { divisions = d; break; }
+            for (int j = 0; j < count; j++)
+            {
+                var tick = new Border { Width = 1, Height = 4, Background = UI.Brush("Edge") };
+                Canvas.SetLeft(tick, 4 + (width-8)*(j+.5)/count);
+                Canvas.SetBottom(tick, 1);
+                ruler.Children.Add(tick);
+            }
+            for (int j = 0; j <= divisions; j++)
+            {
+                int n = (int)Math.Round(j*(count-1.0)/divisions);
+                double x = 4 + (width-8)*(n+.5)/count;
+                var tick = new Border { Width = 1, Height = 7, Background = UI.Brush("Dim") };
+                Canvas.SetLeft(tick,x);
+                Canvas.SetBottom(tick,1);
+                ruler.Children.Add(tick);
+                var title = new TextBlock { Text = board.Stamp(n), FontSize = 11.5, Foreground = UI.Brush("Dim"),
+                    FontFamily = (FontFamily)Application.Current.FindResource("Numbers") };
+                title.Measure(new Size(double.PositiveInfinity, 20));
+                Canvas.SetLeft(title, Math.Max(0, Math.Min(width-title.DesiredSize.Width, x-title.DesiredSize.Width/2)));
+                Canvas.SetTop(title,0);
+                ruler.Children.Add(title);
+            }
         }
 
         private void Markers()
         {
             var canvas = Find<Canvas>("Markers");
             canvas.Children.Clear();
-            if (board == null || board.Empty || focus) return;
+            if (board == null || board.Empty || focus || board.Frames.Length <= 3) return;
             double width = canvas.ActualWidth;
             if (width < 4) return;
+            const double size = 20;
+            double last = -size;
             for (int i = 0; i < shots.Length; ++i)
             {
                 bool selected = i == board.Selected;
-                var flag = new Border { Background = selected ? UI.Brush("Amber") : Brushes.White,
-                    Width = 21, Height = 20, CornerRadius = new CornerRadius(3), Child = new TextBlock {
+                var flag = new Border { Background = selected ? UI.Brush("Amber") : UI.Brush("Light"),
+                    Width = size, Height = size, CornerRadius = new CornerRadius(4), Child = new TextBlock {
                         Text = ((char)('A'+i)).ToString(), HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Bold,
-                        FontSize = 13, Foreground = UI.Brush("Harbor") } };
+                        FontSize = 12, Foreground = UI.Brush("Slate") } };
                 var stem = new Border { Width = selected ? 3 : 2, Height = canvas.ActualHeight, Background = flag.Background };
                 double x = width * (board.Picks[i] + .5) / board.Frames.Length;
                 Canvas.SetLeft(stem, x - 1);
-                Canvas.SetLeft(flag, Math.Max(0, Math.Min(width - flag.Width, x - flag.Width / 2)));
+                double rightmost = width - (shots.Length-i)*(size+2);
+                double left = Math.Max(0, Math.Min(rightmost, Math.Max(last + size + 2,x-size/2)));
+                Canvas.SetLeft(flag,left);
+                last = left;
                 canvas.Children.Add(stem); canvas.Children.Add(flag);
             }
         }
@@ -334,25 +508,31 @@ namespace CueReplay
         {
             bool busy = capture != null;
             bool any = !board.Empty;
-            Label("SceneTitle").Text = busy ? T("Buffering", "正在采样") : focus ? T("Review", "复盘") :
-                any ? T("What did I miss?", "刚才错过了什么？") : T("Voice bar", "悬浮朗读条");
+            Label("SceneTitle").Text = busy ? T("Buffering", "正在采样") : focus ? T("Clean view", "专注复盘") :
+                any ? T("Replay board", "复盘板") : T("New replay", "新建复盘");
             UI.Visible(Find<Border>("SceneTag"), any || busy);
-            Label("SceneInfo").Text = sample ? T("Practice", "示例") : board.Video ? "MP4" : board.Imported ?
-                T("Images", "截图") : board.Frames.Length + T(" stills", " 帧");
+            if (busy)
+            {
+                Label("SceneInfo").Text = "";
+                Label("SceneInfo").ToolTip = null;
+                Label("SceneInfo").Foreground = UI.Brush("Dim");
+            }
             Btn("Record").Content = busy ? T("Freeze now", "定格") : T("Choose window", "选取窗口");
-            Btn("Record").Style = UI.Style(busy ? "Stop" : "Primary");
+            Glyph.Set(Btn("Record"), busy ? "stop" : "record");
+            Btn("Record").Style = UI.Style(busy ? "Stop" : any ? "Control" : "Primary");
             Btn("Import").Content = T("MP4 or images", "视频或截图");
-            Btn("Blank").Content = busy ? T("Discard", "放弃采样") : T("Clear", "清空");
+            Glyph.Icon(Btn("Blank"), "clear", busy ? T("Discard the buffer", "放弃采样") : T("Clear board and reply", "清空复盘板和回答"));
             Btn("Return").Content = T("Back to editing", "返回编辑");
             Btn("Focus").Content = T("Clean view", "专注复盘");
             Btn("Card").Content = T("Save PNG", "保存图片");
             Btn("LoadDemo").Content = T("Try the example", "载入示例");
-            Btn("Back").ToolTip = T("Previous frame", "上一帧");
-            Btn("Next").ToolTip = T("Next frame", "下一帧");
+            Glyph.Icon(Btn("Back"), "left", T("Previous frame", "上一帧"));
+            Glyph.Icon(Btn("Next"), "right", T("Next frame", "下一帧"));
             AutomationProperties.SetName(Btn("Back"), (string)Btn("Back").ToolTip);
             AutomationProperties.SetName(Btn("Next"), (string)Btn("Next").ToolTip);
             AutomationProperties.SetName(Find<Border>("Rail"), T("Select a frame with left and right", "左右键选择画面"));
-            foreach (var key in new[] { "Record", "Blank" }) UI.Visible(Btn(key), !focus);
+            UI.Visible(Btn("Record"), !focus);
+            UI.Visible(Btn("Blank"), !focus && (any || busy));
             UI.Visible(Btn("Import"), !focus && !busy);
             UI.Visible(Btn("Return"), focus);
             UI.Visible(Find<DockPanel>("ModePanel"), any && !focus);
@@ -374,11 +554,13 @@ namespace CueReplay
                       "打开悬浮朗读条，听一句回答。想复盘时，可以选取窗口、MP4 或截图。");
             }
             RefreshMarks();
+            Ticks();
         }
 
         private void Present(int which)
         {
             if (board.Empty) return;
+            HidePreview();
             Unpin();
             if (!focus) wasMax = Main.WindowState == WindowState.Maximized;
             masking = finding = false;
@@ -404,8 +586,8 @@ namespace CueReplay
         {
             normal = focus ? T("Open Skydive, ask about the images, then select Stop there. Esc returns to editing.",
                 "请自行打开 Skydive，询问画面，结束后在其中点停止。Esc 返回编辑。") :
-                sample ? T("Practice reply below the replay. Try Read aloud or copy a question for Skydive.",
-                    "这是预写的示例回答。可以先试朗读，也可以复制问题给 Skydive。") :
+                sample ? T("Sample reply. Type your own or press Enter to read it aloud.",
+                    "这是预写的示例回答。可以直接修改，按 Enter 朗读。") :
                 T("Enter reads the answer. Open Settings to set up a voice shortcut.", "Enter 朗读回答。在设置中可配置朗读快捷键。");
             if (capture != null) normal = T("Only your chosen window is buffered. No audio is captured.", "仅采样你选择的窗口，不录音。");
             if (captureError != "") normal = captureError;

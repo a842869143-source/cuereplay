@@ -64,7 +64,7 @@ function cover(kind, dark, zh, compact=false) {
   `:'')+`
   </style>
   <article><h1>`+icon+`<span class="name">CueReplay</span></h1>`+(release ?
-   `<div class="version"><span>`+glyph('win')+` Windows x64</span><b></b>v0.1.0</div>` :
+   `<div class="version"><span>`+glyph('win')+` Windows x64</span><b></b>v0.2.0</div>` :
    `<div class="sub `+(zh?'zh':'')+`">`+(zh?'听招 · Skydive 复盘与朗读助手':'Replay &amp; voice for Skydive')+`</div>
     <div class="sound"><span>−12 s</span>
     <svg width="295" height="47" viewBox="0 0 366 56">`+wave+`<path d="M188 6v44" stroke="var(--cue)" stroke-width="2.5"/><path d="M181 3h14l-7 9Z" fill="var(--cue)"/></svg>
@@ -111,12 +111,16 @@ async function main() {
     for(const dark of [true,false]) {
       const scheme=dark?'dusk':'day';
       await render('compact-release-'+scheme,cover('release',dark,false,true));
+      if(process.argv.includes('--release-only')) {
+        await render('release-'+scheme,cover('release',dark,false));
+        continue;
+      }
       for(const zh of [true,false]) await render('compact-'+scheme+(zh?'-zh':''),cover('readme',dark,zh,true));
       if(process.argv.includes('--compact')) continue;
       await render('release-'+scheme,cover('release',dark,false));
       for(const zh of [true,false]) await render('cover-'+scheme+(zh?'-zh':''),cover('readme',dark,zh));
     }
-    for(const zh of [true,false]) for(const play of [false,true])
+    if(!process.argv.includes('--release-only')) for(const zh of [true,false]) for(const play of [false,true])
       await render('cta-'+(play?'flight':'windows')+(zh?'-zh':''),button(play,zh));
     console.log('Rendered CueReplay graphics in docs/brand.');
   } finally { await browser.close(); }

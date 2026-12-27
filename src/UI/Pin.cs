@@ -32,8 +32,8 @@ namespace CueReplay
             row.Children.Add(new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, FontSize = 19,
                 Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
             target.Content = new Border { Padding = new Thickness(17,12,17,12), CornerRadius = new CornerRadius(13),
-                Background = new SolidColorBrush(Color.FromArgb(241,11,37,54)), Child = row,
-                BorderBrush = UI.Brush("Amber"), BorderThickness = new Thickness(1.5) };
+                Background = new SolidColorBrush(Color.FromArgb(248,21,24,29)), Child = row,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(83,88,96)), BorderThickness = new Thickness(1) };
             // AllowsTransparency provides WS_EX_LAYERED. Set styles only on this new window.
             var handle = new WindowInteropHelper(target).EnsureHandle();
             int styles = GetWindowLongW(handle, -20);

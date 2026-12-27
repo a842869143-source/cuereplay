@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -16,7 +17,7 @@ namespace CueReplay
         private void PickWindow()
         {
             if (dialog || capture != null) return;
-            var panel = new StackPanel();
+            var panel = new DialogBody();
             var pick = Dialog(T("Choose a window", "选择窗口"), panel, 625);
             panel.Children.Add(Body(T(
                 "Choose a window you are allowed to capture. Its last 12 seconds stay in RAM at up to 4 stills per second. No audio. Keep the source visible and use windowed or borderless mode.",
@@ -25,13 +26,14 @@ namespace CueReplay
                 "This replaces the current board and reply. Capture ends on freeze or after 10 minutes. A freeze does not pause the source.",
                 "开始后会替换当前复盘板和回答。按定格键或满 10 分钟后停止采样。定格不会暂停游戏。")));
             var list = new ListBox { Height = 188, Margin = new Thickness(0,10,0,10), Padding = new Thickness(4),
-                FontSize = 15, BorderBrush = UI.Brush("Dim") };
+                FontSize = 14, BorderBrush = UI.Brush("Edge") };
+            AutomationProperties.SetName(list, T("Visible windows", "可见窗口"));
             list.ItemsSource = WindowChoice.Visible();
             panel.Children.Add(list);
             panel.Children.Add(Body(CanFreeze() ?
                 T("Freeze from another app with ", "可以在其他应用中按此键定格  ") + prefs.Chord(1) :
                 T("No freeze shortcut. Switch back here to freeze.", "定格快捷键不可用，请切回本窗口点定格。")));
-            var row = Actions(panel);
+            var row = panel.Actions;
             var start = UI.Button(T("Start buffering", "开始采样"), "Primary", () => pick.DialogResult = true);
             start.IsEnabled = false;
             list.SelectionChanged += delegate { start.IsEnabled = list.SelectedItem != null; };
@@ -143,39 +145,62 @@ namespace CueReplay
         }
 
         // Render the chosen masked frames and reply with no original file metadata.
-        private BitmapSource Card(bool includeReply = true)
+        private static FormattedText CardText(string value, Typeface type, double size, Brush brush)
         {
-            const int width = 1800, height = 612;
+            return new FormattedText(value, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, type, size, brush, 1);
+        }
+
+        private BitmapSource Card(bool includeReply = false)
+        {
+            const int width = 1800;
+            int count = board.Picks.Length;
+            int cell = (width - 48) / count;
+            int imageHeight = 322;
+            foreach (int pick in board.Picks)
+            {
+                var frame = board.Frames[pick];
+                int fit = (int)Math.Round((cell - 12.0) * frame.Height / frame.Width);
+                imageHeight = Math.Max(imageHeight, Math.Min(1024, fit));
+            }
+            int height = imageHeight + 290;
             var pane = new DrawingVisual();
-            var type = new Typeface("Segoe UI");
+            var type = new Typeface((FontFamily)Application.Current.FindResource("Face"), FontStyles.Normal,
+                FontWeights.SemiBold, FontStretches.Normal);
+            var clockFace = new Typeface((FontFamily)Application.Current.FindResource("Numbers"), FontStyles.Normal,
+                FontWeights.Normal, FontStretches.Normal);
+            var ink = UI.Brush("Light");
+            var amber = UI.Brush("Amber");
+            bool reply = includeReply && !string.IsNullOrWhiteSpace(answer.Text);
             using (var dc = pane.RenderOpen())
             {
-                dc.DrawRectangle(UI.Brush("Harbor"), null, new Rect(0, 0, width, height));
-                int count = board.Picks.Length;
-                int cell = (width - 48) / count;
+                dc.DrawRectangle(UI.Brush("Slate"), null, new Rect(0, 0, width, height));
                 for (int i = 0; i < count; i++)
                 {
                     var frame = board.Frames[board.Picks[i]];
                     var image = cover.Render(frame, 1280);
-                    var rect = Redaction.ContentRect(cell - 12, 390, image.PixelWidth, image.PixelHeight);
-                    rect.Offset(30 + cell * i, 62);
+                    int left = 30 + cell * i;
+                    dc.DrawRoundedRectangle(amber, null, new Rect(left, 25, 40, 38), 8, 8);
+                    var chip = CardText(((char)('A'+i)).ToString(), type, 24, UI.Brush("OnAmber"));
+                    dc.DrawText(chip, new Point(left + 20 - chip.Width/2, 43 - chip.Height/2));
+                    dc.DrawText(CardText(board.Stamp(board.Picks[i]), clockFace, 26, ink), new Point(left+57, 28));
+                    var rect = Redaction.ContentRect(cell - 12, imageHeight, image.PixelWidth, image.PixelHeight);
+                    rect.Offset(left, 88);
+                    dc.DrawRectangle(UI.Brush("Stage"), null, new Rect(left, 88, cell-12, imageHeight));
                     dc.DrawImage(image, rect);
-                    string title = (char)('A'+i) + "   " + board.Stamp(board.Picks[i]);
-                    dc.DrawText(new FormattedText(title, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, type, 25,
-                        UI.Brush("Amber"), 1), new Point(32 + cell * i, 18));
                 }
-                string lineText = includeReply && !string.IsNullOrWhiteSpace(answer.Text)
-                    ? Reader.Plain(answer.Text) : Prompts.Topic(goal, prefs.Chinese);
-                var text = new FormattedText(lineText, CultureInfo.CurrentUICulture,
-                    FlowDirection.LeftToRight, new Typeface("Segoe UI, Microsoft YaHei UI"), 26, Brushes.White, 1)
-                { MaxTextWidth = 1720, Trimming = TextTrimming.CharacterEllipsis };
-                if (text.Height > 100) text.SetFontSize(21);
-                if (text.Height > 100) text.SetFontSize(18);
-                text.MaxTextHeight = 100;
-                dc.DrawText(text, new Point(30, 461));
-                dc.DrawText(new FormattedText("CueReplay" + (sample ? T("   /   Practice", "   /   示例") : ""),
-                    CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, type, 21, UI.Brush("Light"), 1),
-                    new Point(30, 568));
+                string lineText = reply ? Reader.Plain(answer.Text) : Prompts.Topic(goal, prefs.Chinese);
+                var message = CardText(lineText, type, 34, Brushes.White);
+                message.MaxTextWidth = width - 60;
+                message.Trimming = TextTrimming.CharacterEllipsis;
+                foreach (int size in new[] { 29, 25, 21, 18 })
+                    if (message.Height > 106) message.SetFontSize(size);
+                message.MaxTextHeight = 106;
+                dc.DrawText(message, new Point(30, height-178));
+                dc.DrawImage(UI.Logo(), new Rect(30, height-57, 32, 32));
+                string brand = "CueReplay" + (sample ? T("   ·   Practice flight", "   ·   飞行示例") : "");
+                dc.DrawText(CardText(brand, type, 22, ink), new Point(74, height-57));
+                var kind = CardText(reply ? T("Reply", "回答") : T("Question", "提问"), type, 22, amber);
+                dc.DrawText(kind, new Point(width-30-kind.Width, height-57));
             }
             var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(pane);
@@ -188,9 +213,10 @@ namespace CueReplay
             if (dialog || board.Empty) return;
             bool hasReply = Reader.Plain(answer.Text).Length > 0;
             var preview = Card(false);
-            var panel = new StackPanel();
+            var panel = new DialogBody();
             var check = Dialog(T("Check the card before saving", "保存前请检查图片"), panel, 795);
-            var cardImage = new Image { Source = preview, Margin = new Thickness(0,6,0,8), Stretch = Stretch.Uniform };
+            var cardImage = new Image { Source = preview, MaxHeight = 430, Margin = new Thickness(0,6,0,8), Stretch = Stretch.Uniform };
+            RenderOptions.SetBitmapScalingMode(cardImage, BitmapScalingMode.HighQuality);
             panel.Children.Add(cardImage);
             if (hasReply)
             {
@@ -204,7 +230,7 @@ namespace CueReplay
             }
             panel.Children.Add(Body(T("The PNG contains only this preview. Check the text and every frame for private details.",
                 "PNG 只包含当前预览内容。请检查文字和每一帧有没有隐私信息。")));
-            var row = Actions(panel);
+            var row = panel.Actions;
             row.Children.Add(Cancel(check));
             row.Children.Add(UI.Button(T("Save PNG…", "保存 PNG…"), "Primary", () => check.DialogResult = true));
             if (!Modal(check)) return;

@@ -8,6 +8,8 @@
 
 ![The Windows replay board, showing three frames of an original flight exercise, a filmstrip, question modes and a prewritten answer](images/board-en.png)
 
+Use the sun or moon in the toolbar to switch between dark and [light](images/board-light-en.png) themes. The app remembers your choice. Press `F1` for help, or use the sliders icon to open [Voice and reminders](images/settings-en.png).
+
 The exercise, replay tools and Windows reader work without an account or API key. For AI help, you start Skydive separately. CueReplay asks it to type into an ordinary answer field. **It cannot read your ChatGPT conversations.** Manual entry is always available. The live Skydive handoff remains unverified. [What was tested](validation.md)
 
 ## Try it in a minute
@@ -23,11 +25,11 @@ The executable is unsigned. Windows may show a SmartScreen warning. Verify the S
 - **Already recorded it?** Open **MP4 or images**. Use a local H.264 MP4 up to 5 minutes and 1 GiB. For a longer clip choose a 12-second excerpt or sample the entire clip. Alternatively load 1–12 PNG or JPEG files in filename order. Prefix names with `01`, `02`, etc.
 - **Want a rolling buffer?** Pick one visible window. The app holds up to 12 seconds in memory at up to four stills per second. Freezing ends capture and brings the board forward. It leaves the source running. You must start buffering before the event.
 - **Missed a warning?** Click **Find a change** and draw a box around the area where it appeared. CueReplay picks frames again using that area. **Next change** cycles through up to three suggestions when other distinct states exist. **Undo search** restores your previous picks.
-- **Need a different instant?** Select A, B or C and drag the strip. Double-click a frame to zoom. The strip also accepts A, B, C and the left/right arrow keys when focused.
+- **Need a different instant?** [Hover over the filmstrip](images/preview-en.png) without changing your picks. Select A, B or C and drag the strip. With a frame or the strip focused, press `A`, `B` or `C` to select a slot and `←` or `→` to step. Double-click to zoom and press `Esc` to return.
 
 ![An amber search rectangle around a closing gate across all three frames](images/area-en.png)
 
-An amber rectangle guides frame selection. It leaves every pixel visible. Use **Mask** to cover private information with a black box at the same relative location across all frames. Check each frame for moving details. **Save PNG** previews a flat image with the question. Include the answer only if you want it visible.
+An amber rectangle guides frame selection. It leaves every pixel visible. Use **Mask** to cover private information with a black box at the same relative location across all frames. Check each frame for moving details. The filmstrip and hover preview use the same masks. **Save PNG** [previews a flat image](images/export-en.png) with the question. Include the answer only if you want it visible.
 
 ## Ask once
 
@@ -73,4 +75,4 @@ Run from a 64-bit Windows PowerShell in this folder.
 
 The build calls the .NET Framework C# compiler, WPF and Windows metadata shipped with Windows. There is no NuGet restore. [Build options, tests and contributions](../CONTRIBUTING.md) · [Research and related tools](research.md) · [Report a reproducible moment](https://github.com/a842869143-source/cuereplay/issues/new/choose)
 
-MIT licensed. The canyon and jet are original procedural graphics. CueReplay is an independent open source project with no affiliation to OpenAI.
+MIT licensed. See [artwork and font credits](credits.md). CueReplay is an independent open source project with no affiliation to OpenAI.
