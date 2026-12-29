@@ -31,47 +31,47 @@ const glyph = id => `<svg viewBox="0 0 24 24">${glyphs[id]}</svg>`;
 function cover(kind, dark, zh, compact=false) {
   const release = kind==='release', social = kind==='social';
   const theme = dark ? 'dusk' : 'day', lang = zh ? 'zh' : 'en';
-  const text = zh ? '回看 12 秒，定格三帧。<br>听一句提示，再试一次。'
-    : 'Replay the last 12 seconds.<br>Hear a hint. Try again.';
-  const sub = release ? `<div class="version">${glyph('win')} Windows x64 <b></b> v0.2.0</div>`
+  const text = zh ? '回看 12 秒，找出变化。<br>圈住一行字，听它读出来。'
+    : 'Slide between frames.<br>Hear the words you missed.';
+  const sub = release ? `<div class="version">${glyph('win')} Windows x64 <b></b> v0.3.0</div>`
     : `<div class="lead">${text}</div>`;
   return pageFor(`
     article{width:1120px;height:460px;border-radius:18px;color:${dark?'#fff':'#0c213a'};
       background:url("art/horizon-${theme}.webp") center / cover}
     article::before{content:"";position:absolute;inset:0;z-index:-1;
       background:linear-gradient(110deg,${dark?'#00112610 15%,#01152e47 34%':'#f4f9ff38 15%,#f7fbff28 34%'},transparent 53%)}
-    .copy{position:absolute;left:54px;top:123px}
-    .mark{display:flex;align-items:center;gap:16px;font-size:78px;font-weight:780;letter-spacing:-3.9px;line-height:1}
+    .copy{position:absolute;left:54px;top:120px}
+    .mark{display:flex;align-items:center;gap:16px;font-size:75px;font-weight:735;letter-spacing:-2.25px;line-height:1}
     .mark img{width:75px;filter:drop-shadow(0 4px 8px #07192b1c)}
     .lead{font-weight:${zh?530:490};font-size:34px;line-height:${zh?1.3:1.23};letter-spacing:-.6px;margin:24px 0 0 2px}
     .version{display:flex;align-items:center;gap:14px;font-size:34px;font-weight:550;margin:22px 0 0 3px}
     .version svg{width:33px}
     .version b{width:6px;height:6px;border-radius:50%;background:currentColor}
-    .app{width:533px;right:32px;top:57px;position:absolute;border-radius:10px;
+    .app{width:533px;right:36px;top:39px;position:absolute;border-radius:10px;
       box-shadow:0 23px 55px -12px #020d20a8,0 0 0 1px #fff4}
-    .voice{width:328px;position:absolute;top:318px;right:266px;filter:drop-shadow(0 11px 21px #020a18a6)}
+    .voice{width:321px;position:absolute;top:324px;right:292px;filter:drop-shadow(0 11px 21px #020a18a6)}
     ${compact ? `
-    article{width:640px;height:648px;border-radius:0;background-position:49% center}
+    article{width:640px;height:664px;border-radius:0;background-position:49% center}
     article::before{background:linear-gradient(${dark?'#041834bc 12%,#0719308a 26%':'#f7fbffd9 12%,#f7fbff91 26%'},transparent 54%)}
     .copy{top:38px;left:0;width:100%;text-align:center}
-    .mark{justify-content:center;font-size:72px;letter-spacing:-3.6px;gap:15px}
+    .mark{justify-content:center;font-size:70px;letter-spacing:-2.1px;gap:15px}
     .mark img{width:69px}
     .lead{font-size:31px;line-height:1.22;letter-spacing:-.4px;margin:16px 0 0}
     .version{justify-content:center}
-    .app{top:225px;right:32px;width:576px}
-    .voice{top:490px;right:98px;width:444px}
+    .app{top:218px;right:46px;width:548px}
+    .voice{top:529px;right:127px;width:386px}
     ` : ''}
     ${social ? `
     article{width:640px;height:320px;border-radius:0}
-    .mark{font-size:44px;letter-spacing:-2.2px;gap:10px}
+    .mark{font-size:43px;letter-spacing:-1.3px;gap:10px}
     .mark img{width:43px}
     .copy{top:96px;left:28px}
     .lead{font-size:19px;margin-top:13px;letter-spacing:-.3px}
-    .app{top:54px;right:20px;width:304px;border-radius:6px}
-    .voice{top:201px;right:131px;width:210px}
+    .app{top:43px;right:20px;width:304px;border-radius:6px}
+    .voice{top:218px;right:131px;width:210px}
     ` : ''}`,
     `<div class="copy"><div class="mark"><img src="art/Logo.png">CueReplay</div>${sub}</div>
-     <img class="app" src="images/board-${lang}.png">
+     <img class="app" src="images/compare-${lang}.png">
      <img class="voice" src="images/bar-${lang}.png">`);
 }
 
@@ -130,6 +130,12 @@ async function main() {
       execFileSync('ffmpeg',['-v','error','-nostdin','-y','-i',bitmap,'-c:v','libwebp','-quality','93',
         '-compression_level','6','-frames:v','1',out+'/'+name+'.webp']);
     };
+    // Encode the unchanged Windows OCR captures for Pages and the offline bundle.
+    for (const lang of ['en','zh']) {
+      if (!fs.existsSync('build/screens/read-'+lang+'.png')) continue;
+      execFileSync('ffmpeg',['-v','error','-nostdin','-y','-i','build/screens/read-'+lang+'.png',
+        '-c:v','libwebp','-quality','94','-compression_level','6','-frames:v','1','docs/art/read-'+lang+'.webp']);
+    }
     const releaseOnly = process.argv.includes('--release-only');
     const compact = process.argv.includes('--compact');
     for(const dark of [true,false]) {

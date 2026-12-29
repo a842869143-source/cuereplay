@@ -37,6 +37,22 @@ namespace CueReplay
                 }
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.Resources = UI.Load<ResourceDictionary>("Theme.xaml");
+                if (args.Contains("--ocr"))
+                {
+                    OcrProbe.Run();
+                    var sample = new Studio(new Preferences { Chinese = true });
+                    sample.ReadSample();
+                    sample.Main.Close();
+                    return 0;
+                }
+                if (args.Contains("--inspect-window"))
+                {
+                    var sample = new Studio(new Preferences { Chinese = true, Monitor = true, Wait = true });
+                    app.MainWindow = sample.Main;
+                    sample.TestInspectorWindow();
+                    sample.Main.Close();
+                    return 0;
+                }
                 if (args.Contains("--windows")) return TestNative();
                 if (args.Contains("--walkthrough"))
                 {
@@ -258,6 +274,7 @@ namespace CueReplay
         public void Verify()
         {
             Checks.Is(sample && board.Picks.SequenceEqual(new[]{0,7,12}), "original practice scene");
+            VerifyInspector();
             Select(1); Step(1); Checks.Is(board.Picks[1]==8, "keyboard step");
             ToggleArea();
             UseBox(new Rect(.25,.25,.30,.32));
@@ -294,8 +311,12 @@ namespace CueReplay
                 "clear removes frames, masks, reply and text undo");
             var one = Practice.Create().Frames[0];
             Replace(new Board(new []{one},0,true),false);
+            Checks.Is(Btn("Compare").Visibility == Visibility.Collapsed && Btn("Extract").Visibility == Visibility.Visible,
+                "one frame still offers Read text");
             Checks.Is(shots.Length==1 && board.Stamp(0)=="#1", "single imported image");
             Replace(new Board(new []{one,one},1,true),false);
+            using (var inspector = CreateInspector(false))
+                Checks.Is(((StackPanel)inspector.Box.FindName("Sources")).Children.Count == 1, "two frames offer one pair");
             Checks.Is(shots.Length==2 && Find<Grid>("Film").Visibility==Visibility.Collapsed, "two images do not invent a third");
             Demo();
             focus = true;

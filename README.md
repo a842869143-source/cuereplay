@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en">
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;compare=AB">
     <picture>
       <source media="(max-width: 575px) and (prefers-color-scheme: dark)" srcset="docs/brand/compact-dusk.jpg">
       <source media="(max-width: 575px)" srcset="docs/brand/compact-day.jpg">
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cover-dusk.webp">
-      <img alt="CueReplay · Replay and voice for Skydive on Windows" src="docs/brand/cover-day.webp" width="100%">
+      <img alt="CueReplay on Windows · Drag between frames or listen to selected text. Open the interactive comparison." src="docs/brand/cover-day.webp" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong>Replay and voice for Skydive on Windows.</strong> Review a window or a local clip.
+  <strong>Replay the last 12 seconds on Windows.</strong> Find a change, hear a line or ask Skydive for a hint.
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ## When should you turn?
 
-Open a frame to spot the closing gate.
+[Slide between A and B](https://a842869143-source.github.io/cuereplay/?lang=en&compare=AB) to see which side closes. Open a still below to check the timing.
 
 <p align="center">
   <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;frame=A"><img src="docs/brand/frame-a.webp" width="32%" alt="Inspect A at −4.80 s. The blue gate is open."></a>
@@ -39,7 +39,7 @@ Open a frame to spot the closing gate.
 
 **Frame B.** Two seconds before the finish, the rim turns amber and the shutter covers the right half. Follow the white arrows to the left.
 
-[Fly for six seconds and see your own three frames](https://a842869143-source.github.io/cuereplay/?lang=en&play=1) using the arrow keys or a drag. The practice scene runs without screen capture or Skydive.
+[Try the flight](https://a842869143-source.github.io/cuereplay/?lang=en&play=1) with the arrow keys or a drag. Compare the three frames from your run and save a PNG. Only the built-in sample has a shareable link. The exercise runs without screen capture or Skydive.
 
 </details>
 
@@ -49,16 +49,16 @@ Open a frame to spot the closing gate.
 
 1. **Freeze** with <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>. Compare the lead-up, the change and the final frame.
 2. Choose **Find a change** and draw around the area you missed. Use **Next change** to cycle through up to three candidates. Scrub the strip to fine-tune your pick.
-3. **Ask for a hint.** Add a black mask over private details and check every frame. Copy the question and send it to Skydive yourself. You can also save a PNG for a friend. The answer stays out of the export by default.
+3. **Compare** two frames. Drag the divider, or [blend B and C](https://a842869143-source.github.io/cuereplay/?lang=en&compare=BC&mode=blend&at=58). Scroll to zoom in together. A black mask covers private details in both views. Check every frame before sharing.
 
 <details>
-<summary><b>Watch the Windows walkthrough</b></summary>
+<summary><b>Watch the Windows walkthrough · find, zoom and compare</b></summary>
 
 <p align="center">
   <a href="docs/brand/replay-en.gif">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/area-en.png">
-      <img src="docs/brand/replay-en.gif" width="100%" alt="Windows walkthrough. Scrub back, draw around the gate, then cycle through changes in that area.">
+      <img src="docs/brand/replay-en.gif" width="100%" alt="Windows walkthrough. Scrub back, draw around the gate, then compare two picks at the same magnification.">
     </picture>
   </a>
 </p>
@@ -67,13 +67,21 @@ Open a frame to spot the closing gate.
 
 </details>
 
+## Read a message that disappeared
+
+In the Windows example, open **Read text** and pick **C**. Choose English, then draw around *Gate missed* on the right. Check the words and choose **Replace & speak**. Select just one line to hear an excerpt.
+
+[![CueReplay recognizing Gate missed in the selected area on frame C](docs/art/read-en.webp)](docs/guide.md#read-text-in-a-frame)
+
+Windows OCR works on the masked image in memory. It needs an installed recognition language. Nothing is spoken or copied automatically. [How to use it](docs/guide.md#read-text-in-a-frame)
+
 ## Hear the answer while you retry
 
 <img src="docs/images/bar-en.png" width="470" alt="Floating Windows reader with an editable answer, Read and Pin controls">
 
 Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F8</kbd> and paste a line. Press <kbd>Enter</kbd> to hear it with a Windows voice. **Pin 30 s** keeps it visible while clicks pass through. <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F10</kbd> repeats or stops speech.
 
-**The reader and replay board work offline.** For AI help, start Skydive separately. The optional [voice instruction](docs/guide.md#just-want-a-spoken-reply) asks Skydive to type into the Answer field. That live handoff is unverified. You can always enter the text yourself.
+**The reader and replay board work offline.** For AI help, copy a question, start Skydive separately and submit it yourself. The optional [voice instruction](docs/guide.md#just-want-a-spoken-reply) asks Skydive to type into the Answer field. That live handoff is unverified. You can always enter the text yourself.
 
 <details>
 <summary><b>Download, verify and run</b></summary>

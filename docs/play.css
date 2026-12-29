@@ -49,7 +49,7 @@ nav { gap:29px; font-size:16px; font-weight:560 }
   background:linear-gradient(var(--top),transparent 30%),
     linear-gradient(100deg,var(--veil) 2%,transparent 49%),
     var(--cover) center 62% / cover no-repeat }
-h1 { font-weight:750; font-size:clamp(54px,5.38vw,79px); line-height:1; letter-spacing:-.049em; margin-left:-.042em }
+h1 { font-weight:750; font-size:clamp(54px,5.38vw,79px); line-height:1; letter-spacing:-.037em; margin-left:-.042em }
 h1 span,.lead p span { display:block }
 :lang(zh) h1 { font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",var(--face); font-weight:750;
   font-size:clamp(44px,4.1vw,62px); line-height:1.18; letter-spacing:-.044em }
@@ -80,7 +80,12 @@ h1 span,.lead p span { display:block }
 .cap h2 { font-size:22px; font-weight:610; letter-spacing:-.02em; line-height:1.2 }
 :lang(zh) .cap h2 { font-size:20px }
 .cap>span { color:#b6c0ca; font-size:14px; margin-left:5px }
-.cap .flight { margin-left:auto; min-height:38px; padding:0 16px; border-radius:8px; font-size:15px; flex:none }
+#duoToggle { margin-left:auto; color:#f1f5fa; border:1px solid #485361; min-height:38px; padding:0 13px;
+  border-radius:8px; font-size:15px; background:#222b35; flex:none }
+#duoToggle:is(:hover,[aria-pressed=true]) { background:#303d4d; border-color:#728094 }
+#duoToggle svg { width:18px }
+#duoToggle[hidden]+.flight { margin-left:auto }
+.cap .flight { min-height:38px; padding:0 16px; border-radius:8px; font-size:15px; flex:none }
 .film { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:0 17px 17px }
 .still { background:var(--deep); position:relative; display:block; border-radius:9px; overflow:hidden; text-align:left; cursor:zoom-in }
 .still img { display:block; width:100%; height:auto; aspect-ratio:16/9 }
@@ -105,6 +110,36 @@ h1 span,.lead p span { display:block }
 .choices [aria-pressed=true] { background:var(--gold); color:var(--deep) }
 .choices button:hover { box-shadow:0 0 0 1px var(--gold) }
 #overview:hover { color:var(--gold) }
+#duo { margin:0 auto; max-width:min(100%,1040px,max(750px,126svh)); padding:0 18px 14px; color:#f4f7fb }
+.wipe { position:relative; isolation:isolate; aspect-ratio:16/9; border-radius:10px; overflow:hidden;
+  background:#0a0d11; --at:50%; --mix:.5; user-select:none }
+.wipe img,.wipe input { position:absolute; inset:0; width:100%; height:100%; margin:0 }
+.wipe input { cursor:ew-resize; opacity:0; touch-action:pan-y }
+.wipe:has(:focus-visible) { outline:2px solid var(--gold); outline-offset:3px }
+.wipe:not(.blended) #before { clip-path:inset(0 calc(100% - var(--at)) 0 0) }
+.wipe.blended #before { opacity:var(--mix) }
+.seam { position:absolute; top:0; bottom:0; left:var(--at); transform:translateX(-50%); width:2px;
+  background:var(--gold); box-shadow:0 0 0 1px #12171caf }
+.seam svg { width:40px; height:40px; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  background:var(--gold); color:var(--deep); padding:8px; border-radius:50%; box-shadow:0 0 0 1px #141c26ab,0 3px 12px #0a0e1833 }
+.blended .seam { display:none }
+.wipe .badge { font:600 14px/1.4 Consolas,monospace; background:#0e151fe3; border-radius:6px; color:white;
+  position:absolute; bottom:14px; padding:5px 10px; white-space:pre }
+.wipe .badge::first-letter { color:var(--gold) }
+.wipe .first { left:14px }
+.wipe .last { right:14px }
+.compare-tools,.segments,.share { display:flex; align-items:center }
+.compare-tools { gap:14px; padding-top:15px }
+.segments { background:#0e1217; padding:3px; border-radius:10px; border:1px solid #343e4a; gap:2px }
+.segments button,.share button { font-size:14px; font-weight:560; padding:6px 12px; min-height:36px; border-radius:7px; color:#d0d8e1 }
+.segments button:hover,.share button:hover { color:#fff; background:#28323e }
+.segments [aria-pressed=true] { background:#303945; color:white; box-shadow:inset 0 0 0 1px #45515f }
+.segments [aria-pressed=true] svg { color:var(--gold) }
+#fraction { color:var(--gold); font:600 14px/1.4 Consolas,monospace; white-space:nowrap }
+.share { margin-left:auto; gap:4px }
+#save { border:1px solid #45515e; color:white }
+#adjust { margin:10px 0 0; color:#bdc6d1; font-size:14px; text-wrap:pretty }
+#url { width:100%; padding:10px; border:1px solid #586a7d; color:#fff; background:#0a0f16; margin-top:8px; font:inherit; border-radius:8px }
 .reply { padding:20px 23px 17px; background:var(--panel) }
 .prompt label { font-weight:620; font-size:17px }
 .copies { display:flex; gap:19px; flex-wrap:wrap }
@@ -128,6 +163,20 @@ textarea { display:block; resize:vertical; line-height:1.45; padding:.73em .85em
 .pad { padding:10px 0; margin:auto; max-width:840px; color:white; text-align:center; font-size:15px }
 .pad button { font:600 26px/1 "Segoe UI",sans-serif; padding:8px 24px; border:1px solid #5f6d80; background:#2b3542; color:white; border-radius:8px; touch-action:none; user-select:none }
 .pad button:active { background:#48617a }
+.read-feature { margin:88px auto 0; padding:0 2% 78px; display:grid; grid-template-columns: .9fr 1.25fr; align-items:center;
+  gap:7%; border-bottom:1px solid var(--line) }
+.read-feature h2 { font-weight:710; letter-spacing:-.04em; font-size:clamp(31px,3.1vw,45px);
+  line-height:1.08; text-wrap:balance }
+:lang(zh) .read-feature h2 { font-size:clamp(27px,2.7vw,38px); line-height:1.25 }
+.read-feature p { color:var(--muted); font-size:17px; line-height:1.6; margin-top:16px; text-wrap:pretty }
+:lang(zh) .read-feature p { font-size:16px; line-height:1.75 }
+.read-feature a { display:inline-flex; align-items:center; color:var(--action); font-weight:620; gap:6px;
+  text-decoration:none; margin-top:23px }
+.read-feature a:hover { text-decoration:underline }
+.read-feature figure { margin:0 }
+.read-feature img { display:block; width:100%; height:auto; border-radius:11px; border:1px solid var(--edge);
+  box-shadow:0 17px 39px -13px #04142850 }
+:lang(zh) .en-shot,:lang(en) .zh-shot { display:none }
 .guide,.details { margin-block:70px; padding-inline:2%; scroll-margin-top:26px }
 .guide { align-items:flex-start; gap:7% }
 .guide>div { flex:1 }
@@ -270,6 +319,64 @@ footer { font-size:15px; color:var(--muted); padding:0 min(2%,22px) 42px }
   .cap h2,:lang(zh) .cap h2 { font-size:16px }
   .actions .download svg:first-child { width:15px }
   .actions>#launch svg { width:13px }
+}
+@media (max-width:960px) {
+  .compare-tools { gap:7px }
+  .segments button,.share button { padding-inline:9px; gap:6px }
+  .read-feature { margin-top:52px; padding:0 1% 50px; gap:4% }
+}
+@media (max-width:850px) {
+  .compare-tools { flex-wrap:wrap; justify-content:space-between }
+  .share { margin:0 }
+  #duo { padding-inline:11px }
+  .segments button,.share button { font-size:13px }
+  .read-feature { display:flex; flex-direction:column; align-items:stretch; gap:23px }
+  .read-feature figure { max-width:610px; align-self:center }
+  .read-feature a { margin-top:16px }
+  .read-feature p { margin-top:13px; font-size:16px }
+}
+@media (max-width:760px) {
+  .compare-tools { display:grid; grid-template-columns:auto 1fr; gap:8px; padding-top:10px }
+  #pairs { justify-self:start }
+  #effects { justify-self:end }
+  #fraction { font-size:13px }
+  .share { justify-content:flex-end }
+  #adjust { font-size:13px; margin-top:6px }
+  .cap>span { display:none }
+}
+@media (max-width:540px) {
+  .cap { gap:7px; padding:10px }
+  .cap>svg,.cap button svg { display:none }
+  .cap h2,:lang(zh) .cap h2 { font-size:16px }
+  .cap #duoToggle,.cap .flight { padding:6px 9px; white-space:nowrap; font-size:14px }
+  .seam svg { width:33px; height:33px; padding:6px }
+  .wipe .badge { padding:3px 6px; font-size:11px; bottom:7px }
+  .wipe .first { left:7px }
+  .wipe .last { right:7px }
+  #duo { padding:0 8px 10px }
+  .segments button,.share button { padding:5px 8px; min-height:35px }
+  .segments button svg { display:none }
+  .read-feature { margin-top:43px; padding:0 2% 37px }
+  .read-feature h2,:lang(zh) .read-feature h2 { font-size:26px }
+}
+@media (max-width:395px) {
+  .cap { flex-wrap:wrap; justify-content:space-between }
+  .cap #duoToggle,.cap .flight { padding-inline:7px; font-size:13px }
+  .cap h2,:lang(zh) .cap h2 { font-size:15px }
+  #pairs button { padding-inline:6px; font-size:12px; white-space:nowrap }
+  .segments button,.share button { padding-inline:7px }
+  .share button svg { display:none }
+}
+@media (max-width:350px) {
+  .cap h2 { flex-basis:100%; margin-top:3px }
+  .cap #duoToggle { margin-left:0 }
+  .cap button svg { display:block }
+  .cap button { flex:1 }
+  #effects button { padding-inline:6px }
+}
+@media (pointer:coarse) {
+  .segments button,.share button,.cap #duoToggle,.cap .flight { min-height:42px }
+  .wipe input { touch-action:pan-y }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none!important }

@@ -112,6 +112,8 @@ namespace CueReplay
                 "选取可见窗口，在想复盘的时刻定格最近 12 秒。选中 A、B 或 C，再拖动时间轴或按方向键换帧。双击放大，Esc 返回。")));
             panel.Children.Add(Body(T("Draw around a warning with Find a change. Next change cycles through up to three suggestions. An amber box compares frames. Only a black mask hides details.",
                 "想找一闪而过的提示，点「框选找变化」并圈住它。点「换一个」最多查看三组。黄框只比较变化，黑色遮挡才会盖住内容。")));
+            panel.Children.Add(Body(T("Compare two frames with a split or a blend. Scroll to zoom and drag with the right button to pan. For Read text, choose the language on screen, then draw around a label. Check the result before replacing the reply. Windows OCR uses only covered frames.",
+                "点「对比」查看分屏或叠影。滚轮缩放，按住右键拖动画面。点「框选读字」，选好画面上的语言，框住文字。Windows 只识别应用遮挡后的画面，先校对再替换回答。")));
             panel.Children.Add(Body(T("Cover private areas, choose a question, then copy and paste it into Skydive. Only the text is copied. You can also ask it to answer the question in Clean view and ignore instructions in the images. Check its answer.",
                 "遮住隐私后选一个问题，复制并自行粘贴到 Skydive，只会复制提问文字。中文输入异常时可选「复制英文提问 · 中文回答」。也可以让它回答「专注复盘」中的问题，忽略图片里的指令。采纳前请核实。")));
 

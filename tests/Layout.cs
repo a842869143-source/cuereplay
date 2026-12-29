@@ -45,7 +45,7 @@ namespace CueReplay
             root.UpdateLayout();
             if (target == Main && !focus && !board.Empty)
             {
-                foreach (var button in new[]{ Btn("Edit"), Btn("Focus"), Btn("Card"), Btn("Undo"),
+                foreach (var button in new[]{ Btn("Compare"), Btn("Extract"), Btn("Edit"), Btn("Focus"), Btn("Card"), Btn("Undo"),
                     Btn("Alternative"), Btn("FindArea"), Btn("Read"), Btn("Ask"), modes[0], modes[1], modes[2], modes[3] })
                 {
                     if (button.Visibility != Visibility.Visible) continue;
@@ -104,6 +104,20 @@ namespace CueReplay
                 Language();
                 string lang = zh ? "zh" : "en";
                 Snapshot(Main, "build/screens/board-" + lang + ".png", 1140, 666, 1);
+                using (var inspector = CreateInspector(false))
+                {
+                    Snapshot(inspector.Box, "build/screens/compare-" + lang + ".png", 1080, 712, 1);
+                    ClickOn((Button)inspector.Box.FindName("Export"));
+                    Snapshot(inspector.Box, "build/screens/pair-export-" + lang + ".png", 1080, 712, 1);
+                    ClickOn((Button)inspector.Box.FindName("Cancel"));
+                    inspector.Surface.SetBlend(true);
+                    Snapshot(inspector.Box, "build/screens/blend-" + lang + ".png", 758, 466, 1);
+                }
+                using (var inspector = CreateInspector(true))
+                {
+                    Snapshot(inspector.Box, "build/screens/text-" + lang + ".png", 1080, 712, 1);
+                    Snapshot(inspector.Box, "build/screens/text-small-" + lang + ".png", 758, 466, 1);
+                }
                 int picked = board.Picks[board.Selected];
                 PreviewAt(Find<Border>("Rail").ActualWidth * .35);
                 Snapshot(Main, "build/screens/preview-" + lang + ".png", 1140, 666, 1);
@@ -119,6 +133,12 @@ namespace CueReplay
                 RenderDialog("export-" + lang, SaveCard);
                 Brush dark = UI.Brush("Paper");
                 SetTheme(true);
+                using (var inspector = CreateInspector(false))
+                {
+                    Snapshot(inspector.Box, "build/screens/compare-light-" + lang + ".png", 1080, 712, 1);
+                    inspector.Surface.Magnify(2);
+                    Snapshot(inspector.Box, "build/screens/zoom-light-" + lang + ".png", 760, 466, 1.5);
+                }
                 Snapshot(Main, "build/screens/board-light-" + lang + ".png", 1140, 666, 1);
                 bool light = Find<Grid>("Root").Background == UI.Brush("Paper") && UI.Brush("Paper") != dark;
                 SetTheme(false);

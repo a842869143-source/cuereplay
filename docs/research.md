@@ -32,6 +32,19 @@
 3. **重试。** 网页只验证交互。练习关里再次通过不能说明真实游戏表现提升。要比较文字提示、语音和短时置顶是否减少打断，需要取得同意后做交叉体验。
 4. **不打扰。** 若提醒在静音、切换设备或进程更新后失真，优先使用手动计时。项目不后台收集这些数据。用户可自愿在 [反馈表](https://github.com/a842869143-source/cuereplay/issues/new/choose) 描述可复现的场景。
 
+## 0.3 版的取舍
+
+2026 年 12 月 29 日，按用途查阅公开仓库、产品说明和问题单。下方的星标量级来自当日 GitHub 仓库信息，用于说明项目的关注度，不能代表实际使用率或具体功能的需求强度。
+
+| 参考 | 观察 | 在听招里的处理 |
+| --- | --- | --- |
+| [PowerToys](https://github.com/microsoft/PowerToys) 约 14.3 万星，[文字提取器](https://learn.microsoft.com/en-us/windows/powertoys/text-extractor) | 框选图片里的文字需要合适的识别语言。有人希望省去在多个工具间复制、粘贴和朗读的步骤。[问题 #25309](https://github.com/microsoft/PowerToys/issues/25309) 和[关联讨论](https://github.com/microsoft/PowerToys/issues/24734)涉及图片和可选文字两种情况。 | 对定格后的画面框选，先校对，再明确替换或朗读。识别不会自动覆盖正在写的回答。 |
+| [Umi-OCR](https://github.com/hiroi-sora/Umi-OCR) 约 5 万星，[ShareX](https://getsharex.com/docs/ocr) 的[仓库](https://github.com/ShareX/ShareX)约 4.3 万星 | 离线识别、选区和识别后的文字操作各有用途。 | 只处理一次复盘里的文字，沿用 Windows 自带识别和语音，保留单个 EXE。代价是依赖本机语言组件，采样后的细小文字也可能丢失。 |
+| [LosslessCut](https://github.com/mifi/lossless-cut) 约 4.8 万星，[video-compare](https://github.com/pixop/video-compare) | 前者专门切分媒体，后者把两路画面放在同一位置对比并支持放大。 | 用现有时间轴选两帧，共用视野，保存一张对比图。剪辑、视频重编码和两路实时播放留给专用工具。 |
+| [GitHub 图片差异视图](https://docs.github.com/en/repositories/working-with-files/working-with-non-code-files) 与 [img-comparison-slider](https://github.com/sneas/img-comparison-slider) | 分界线适合检查同一位置的明暗和状态，透明度叠加有助于观察位移。键盘可以精确调节。 | 桌面和练习页共用分屏与叠影操作。桌面上框选找变化后可直接定位同一块区域或识别框内文字。网页只分享内置示例的参数。 |
+
+这些功能来自公开材料启发，代码沿用本项目的 WPF 和普通浏览器接口。未把其他项目代码、画面、服务或账号接入听招。判断是否值得继续要看两个可复现任务。其一是找出变化后，在原三帧与放大对比中分别检查一个角落，记录定位错误和完成时间。其二是对不同字号和背景的字幕记录识别、手动纠错和最终朗读的耗时，和手动输入对照。当前只有[小规模功能测试](validation.md)，还没有用户研究。若校对成本过高，应优先改善可读性和取样，保留手动输入。
+
 ## Windows implementation references
 
-[Capture one HWND](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow) · [MediaComposition thumbnails](https://learn.microsoft.com/en-us/uwp/api/windows.media.editing.mediacomposition.getthumbnailsasync) · [Audio session enumeration](https://learn.microsoft.com/en-us/windows/win32/api/audiopolicy/nf-audiopolicy-iaudiosessionmanager2-getsessionenumerator) · [Layered windows](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features)
+[Capture one HWND](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow) · [MediaComposition thumbnails](https://learn.microsoft.com/en-us/uwp/api/windows.media.editing.mediacomposition.getthumbnailsasync) · [Audio session enumeration](https://learn.microsoft.com/en-us/windows/win32/api/audiopolicy/nf-audiopolicy-iaudiosessionmanager2-getsessionenumerator) · [Layered windows](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features) · [Windows.Media.Ocr](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine)

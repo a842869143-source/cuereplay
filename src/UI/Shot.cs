@@ -127,11 +127,13 @@ namespace CueReplay
             masking = edit || finding;
             drag.Background = finding ? new SolidColorBrush(Color.FromArgb(48,255,206,98)) : Brushes.Black;
             current = selected;
+            header.Background = UI.Brush(selected ? "AccentWash" : "Chrome");
             chip.Background = UI.Brush(selected ? "Amber" : "Raised");
             label.Foreground = UI.Brush(selected ? "OnAmber" : "Muted");
             stamp.Foreground = UI.Brush(selected ? "Harbor" : "Muted");
             action.Foreground = UI.Brush("Accent");
             Edge();
+            action.FontWeight = FontWeights.SemiBold;
             action.Text = selected ? verb : "";
             AutomationProperties.SetItemStatus(this, action.Text);
             Cursor = masking ? Cursors.Cross : Cursors.Hand;

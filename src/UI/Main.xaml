@@ -33,6 +33,14 @@
       </Grid.RowDefinitions>
       <DockPanel Name="Headline" Margin="0,18,0,14">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+          <Border Name="InspectActions" VerticalAlignment="Center" Background="{DynamicResource Chrome}"
+                  BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="8" Padding="1" Margin="0,0,12,0">
+            <StackPanel Orientation="Horizontal">
+              <Button Name="Compare" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
+              <Border Name="InspectLine" Style="{DynamicResource Line}" Margin="1,0"/>
+              <Button Name="Extract" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
+            </StackPanel>
+          </Border>
           <Button Name="Record" Margin="0,0,8,0"/>
           <Button Name="Import" Margin="0,0,6,0"/>
           <Button Name="Blank" Style="{DynamicResource Nav}"/>
@@ -40,7 +48,7 @@
         </StackPanel>
         <DockPanel VerticalAlignment="Center">
           <TextBlock Name="SceneTitle" Style="{DynamicResource Title}"/>
-          <Border Name="SceneTag" VerticalAlignment="Center" Margin="15,3,0,0">
+          <Border Name="SceneTag" VerticalAlignment="Center" Margin="14,3,10,0">
             <TextBlock Name="SceneInfo" FontSize="13" Foreground="{DynamicResource Dim}" TextTrimming="CharacterEllipsis"/>
           </Border>
         </DockPanel>

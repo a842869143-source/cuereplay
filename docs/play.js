@@ -12,10 +12,19 @@
   const letters = ['A','B','C'];
   let enlarged = -1;
   const originals = stills.map(s => [s.querySelector('img').src, s.querySelector('time').textContent]);
+  const touch = window.matchMedia('(pointer:coarse)');
+  const backHint = () => touch.matches ? 'touchBack' : 'backHint';
   const scheme = window.matchMedia('(prefers-color-scheme: dark)');
   let chosenTheme = null;
   const en = Object.fromEntries(all('[data-t]').map(el => [el.dataset.t, el.textContent]));
   Object.assign(en, {
+    touchSlide: 'Swipe across the picture to compare the two frames.', touchBlend: 'Swipe left or right to change the blend.',
+    touchBack: 'Tap All frames to see your three stills.', backHint: 'All frames or Esc returns to the three stills.',
+    exampleLink: 'Example link', shared: 'Example link copied. Your reply stays private.',
+    copyLink: 'Copy the example link below.', saving: 'Saving only the comparison. Your reply is excluded.',
+    saveError: 'Could not save this view. Wait for the images to load and try again.',
+    slideHelp: 'Drag to compare. Use ← or → to fine-tune and double-click to center.',
+    mixHelp: 'Drag to blend the frames. The percentage shows how much of the first frame is visible.',
     light: 'Switch to light theme', dark: 'Switch to dark theme',
     use: 'First open CueReplay and check that the board contains only what you want to share. Start Skydive yourself. Copy the question into its input and ask it to answer on the board. Check the target before typing. If app control is unavailable, enter the reply yourself. Stop Skydive after the question.',
     video: 'On Windows, open MP4 or images to pick a local MP4 or 1–12 screenshots. For a longer clip, pick a 12-second section. Use Find a change to draw around a missed warning. Try Next change or scrub the strip. Check a separate black mask over any private material before sharing.',
@@ -43,6 +52,15 @@
   const zh = {
     guide: 'Windows 用法', title: '回看 12 秒，', second: '找到关键帧。',
     light: '切换到浅色主题', dark: '切换到深色主题', faq: '常见问题', more: '完整指南', launch: '在线试玩',
+    touchSlide: '在画面上左右滑动，对比两帧。', touchBlend: '在画面上左右滑动，调节叠影。',
+    touchBack: '点「全部三帧」返回三帧画面。', backHint: '点「全部三帧」或按 Esc 返回三帧画面。',
+    duo: '对比', split: '分屏', blend: '叠影', save: '保存图片', share: '复制对比链接', exampleLink: '示例链接',
+    shared: '已复制示例链接，链接中没有你的回答。', copyLink: '请手动复制下方的示例链接。',
+    saving: '正在保存对比图，图片不含你的回答。', saveError: '保存失败，请等待图片加载完成后再试。',
+    slideHelp: '拖动分界线对比两帧，← → 微调，双击居中。', mixHelp: '在画面上左右拖动调节叠影。百分比表示第一张画面的不透明度。',
+    reading: '把漏看的小字读出来。', changes: '查看 v0.3.0 更新',
+    recognize: '在 Windows 版点「框选读字」，圈住字幕、提示或菜单。先校对，再选中你想听的那一句。',
+    local: '听招使用 Windows 已安装的文字识别语言。黑色遮挡会先生效。是否替换回答、是否朗读，都由你决定。',
     intro: '从窗口或录像里挑出三帧。', explain: '问问 Skydive，听一句提示，再试一次。',
     get: '下载 Windows 版', exe: '只下载 EXE', os: 'Windows x64 · 免安装',
     practice: '飞行复盘', context: '内置示例 · 不捕获屏幕', try: '试飞 6 秒', start: '开始 6 秒飞行',
@@ -100,9 +118,9 @@
     if (!edited) line.value = localExample();
     setTip();
     field.hidden = !flight;
-    film.hidden = flight;
+    layoutComparison();
     byId('fallback').hidden = true;
-    message(flight ? 'ready' : enlarged >= 0 ? 'close' : edited ? 'enter' : result ? 'note' : 'hint');
+    message(flight ? 'ready' : comparing ? backHint() : enlarged >= 0 ? 'close' : edited ? 'enter' : result ? 'note' : 'hint');
   }
   const darkMode = () => chosenTheme ?? scheme.matches;
   function theme() {
@@ -173,19 +191,159 @@
     message('playing');
     read(true);
   }
+  // A comparison is a view over the existing three stills. The editable
+  // reply, flight path and generated frame data never enter a URL or PNG.
+  const duo = byId('duo'), divider = byId('divider'), wipe = byId('wipe');
+  const pairs = all('#pairs button');
+  const before = byId('before'), after = byId('after');
+  const compareToggle = byId('duoToggle');
+  let comparing = false, pair = 'AB', blended = false;
+  const labels = () => [...pair].map(letter => letter + '  ' +
+    stills[letters.indexOf(letter)].querySelector('time').textContent);
+  function adjust() {
+    const value = divider.valueAsNumber;
+    wipe.style.setProperty('--at',value + '%');
+    wipe.style.setProperty('--mix',value / 100);
+    txt('fraction',pair[0] + ' ' + value + '%');
+    divider.setAttribute('aria-valuetext',pair[0] + ' ' + value + '%, ' + pair[1] + ' ' + (100-value) + '%');
+    byId('url').hidden = true;
+    const hint = touch.matches ? (blended ? words.touchBlend : words.touchSlide) :
+      (blended ? words.mixHelp : words.slideHelp);
+    if (byId('adjust').textContent !== hint) txt('adjust',hint);
+    const edge = blended ? 0 : (window.innerWidth <= 540 ? 25 : 15);
+    wipe.querySelector('.first').hidden = value <= edge;
+    wipe.querySelector('.last').hidden = value >= 100 - edge;
+  }
+  function drawComparison() {
+    const names = labels();
+    for (const [i, image] of [before,after].entries()) {
+      const still = stills[letters.indexOf(pair[i])];
+      const src = still.querySelector('img').src;
+      if (image.src !== src) image.src = src;
+      image.alt = still.querySelector('img').alt;
+      wipe.querySelector(i ? '.last' : '.first').textContent = names[i];
+    }
+    for (const choice of pairs) choice.setAttribute('aria-pressed',String(choice.dataset.pair === pair));
+    wipe.classList.toggle('blended',blended);
+    byId('blend').setAttribute('aria-pressed',String(blended));
+    byId('split').setAttribute('aria-pressed',String(!blended));
+    divider.setAttribute('aria-label',(blended ? words.blend : words.split) + ' ' + pair[0] + ' / ' + pair[1]);
+    byId('share').hidden = !!result;
+    byId('url').setAttribute('aria-label',words.exampleLink);
+    adjust();
+  }
+  function layoutComparison() {
+    film.hidden = flight || comparing;
+    duo.hidden = !comparing;
+    compareToggle.hidden = flight;
+    compareToggle.querySelector('span').textContent = comparing ? words.overview : words.duo;
+    compareToggle.querySelector('use').setAttribute('href',comparing ? '#frames' : '#divide');
+    compareToggle.setAttribute('aria-pressed',String(comparing));
+    drawComparison();
+  }
+  function compareFrames(show) {
+    if (show && enlarged >= 0) pair = enlarged === 2 ? 'BC' : 'AB';
+    zoom(null);
+    comparing = show;
+    layoutComparison();
+    address();
+    if (show && !speech) message(backHint());
+    (show ? divider : compareToggle).focus({preventScroll:true});
+    if (show) deck.scrollIntoView({block:'start'});
+  }
+  compareToggle.onclick = () => compareFrames(!comparing);
+  for (const button of pairs) button.onclick = () => {
+    pair = button.dataset.pair;
+    drawComparison();
+    address();
+  };
+  for (const button of [byId('split'),byId('blend')]) button.onclick = () => {
+    blended = button.id === 'blend';
+    drawComparison();
+    address();
+  };
+  divider.oninput = adjust;
+  window.matchMedia('(max-width:540px)').addEventListener('change',() => { if (comparing) adjust(); });
+  divider.onchange = address;
+  divider.ondblclick = () => { divider.value = '50'; adjust(); address(); };
+
+  function compareParams(params) {
+    params.set('compare',pair);
+    if (blended) params.set('mode','blend');
+    if (divider.value !== '50') params.set('at',divider.value);
+  }
+  byId('share').onclick = async () => {
+    if (!comparing || result) return;
+    const url = new URL('https://a842869143-source.github.io/cuereplay/');
+    url.searchParams.set('lang', words === zh ? 'zh' : 'en');
+    compareParams(url.searchParams);
+    const fallback = byId('url');
+    try {
+      await navigator.clipboard.writeText(url.href);
+      fallback.hidden = true;
+      txt('adjust',words.shared);
+    } catch {
+      fallback.value = url.href;
+      fallback.hidden = false;
+      fallback.select();
+      txt('adjust',words.copyLink);
+    }
+  };
+  byId('save').onclick = () => {
+    if (!comparing) return;
+    if (![before,after].every(image => image.complete && image.naturalWidth)) {
+      txt('adjust',words.saveError);
+      return;
+    }
+    try {
+      const image = document.createElement('canvas');
+      image.width = 1488;
+      image.height = 954;
+      const paper = image.getContext('2d');
+      const x = 1440 * divider.valueAsNumber / 100;
+      paper.fillStyle = '#15181d';
+      paper.fillRect(0,0,image.width,image.height);
+      paper.save();
+      paper.drawImage(after,24,72,1440,810);
+      if (blended) paper.globalAlpha = divider.valueAsNumber / 100;
+      else { paper.beginPath(); paper.rect(24,72,x,810); paper.clip(); }
+      paper.drawImage(before,24,72,1440,810);
+      paper.restore();
+      paper.fillStyle = '#ffca76';
+      if (!blended && x > 0 && x < 1440) paper.fillRect(23+x,72,2,810);
+      paper.font = '600 25px Consolas, monospace';
+      const [a,b] = labels();
+      paper.textBaseline = 'middle';
+      paper.fillText(a,26,36);
+      paper.textAlign = 'right';
+      paper.fillText(b,1462,36);
+      paper.fillStyle = '#e7edf6';
+      paper.font = '600 23px Outfit, sans-serif';
+      paper.fillText((blended ? words.blend : words.split) + '   ·   ' + byId('fraction').textContent,1462,918);
+      paper.textAlign = 'left';
+      paper.fillText('CueReplay   /   ' + words.practice,26,918);
+      const aTag = document.createElement('a');
+      aTag.download = 'CueReplay-' + pair + '.png';
+      aTag.href = image.toDataURL('image/png');
+      aTag.click();
+      txt('adjust',words.saving);
+    } catch { txt('adjust',words.saveError); }
+  };
+
   // Links can reproduce a built-in example, never the user's run or edited hint.
   function address() {
     if (!['https:', 'http:'].includes(location.protocol)) return;
     const url = new URL(location.href);
     url.searchParams.set('lang', words === zh ? 'zh' : 'en');
-    url.searchParams.delete('frame');
-    url.searchParams.delete('play');
+    for (const key of ['frame','play','compare','mode','at']) url.searchParams.delete(key);
     if (flight) url.searchParams.set('play','1');
+    else if (comparing && !result) compareParams(url.searchParams);
     else if (!result && enlarged >= 0) url.searchParams.set('frame',letters[enlarged]);
-    if (flight || enlarged >= 0) url.hash = '';
+    if (flight || enlarged >= 0 || comparing) url.hash = '';
     history.replaceState(null, '', url);
   }
   const zoom = target => {
+    if (comparing) { comparing = false; layoutComparison(); }
     enlarged = stills.indexOf(target);
     film.classList.toggle('zoom', !!target);
     byId('compare').hidden = !target;
@@ -395,7 +553,8 @@
   byId('fly').onclick = () => { stop(); toggle(!flight); };
   start.onclick = run;
   byId('reset').onclick = () => {
-    stop(); edited = false; result = ''; setStills(originals); toggle(false);
+    stop(); edited = false; result = ''; pair = 'AB'; blended = false; divider.value = '50';
+    setStills(originals); toggle(false);
   };
   const arrows = { ArrowLeft:-1, ArrowRight:1, a:-1, d:1, A:-1, D:1 };
   document.addEventListener('keydown', e => {
@@ -403,6 +562,7 @@
     if (e.key === 'Escape') {
       stop();
       if (flight) { toggle(false); byId('fly').focus({preventScroll:true}); }
+      else if (comparing) compareFrames(false);
       else if (enlarged >= 0) showAll();
     }
     if (enlarged >= 0 && !e.ctrlKey && !e.altKey && !e.metaKey &&
@@ -451,6 +611,12 @@
   });
   language();
   const requested = letters.indexOf(initial.get('frame'));
-  if (requested >= 0) inspect(requested);
+  if (pairs.some(button => button.dataset.pair === initial.get('compare'))) {
+    pair = initial.get('compare');
+    blended = initial.get('mode') === 'blend';
+    const at = initial.get('at');
+    if (/^(?:100|[1-9]?[0-9])$/.test(at)) divider.value = at;
+    compareFrames(true);
+  } else if (requested >= 0) inspect(requested);
   else if (initial.get('play') === '1') byId('launch').click();
 })();

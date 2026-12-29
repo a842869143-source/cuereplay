@@ -7,14 +7,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f5f7fa">
   <meta property="og:title" content="CueReplay · Replay and voice for Skydive">
-  <meta property="og:description" content="Catch what you missed. Replay 12 seconds in three frames and hear a hint as you try again.">
+  <meta property="og:description" content="Review 12 seconds, slide between frames and hear on-screen text with Windows OCR. Try the practice flight in your browser.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://a842869143-source.github.io/cuereplay/">
   <meta property="og:image" content="https://a842869143-source.github.io/cuereplay/brand/social.jpg">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta property="og:image:alt" content="CueReplay on Windows. Three frames and a floating voice bar against a mountain sunset.">
+  <meta property="og:image:alt" content="CueReplay on Windows. A split comparison and a floating voice bar against a mountain sunset.">
   <title>CueReplay · A Windows companion for Skydive</title>
   <meta name="description" content="Turn a missed moment into three frames. Read one short answer aloud on Windows, pin it and try again. Play the practice flight in your browser.">
   <link rel="icon" href="art/Logo.png">
@@ -34,6 +34,10 @@
     <symbol id="away" viewBox="0 0 24 24"><path d="M5 19 18.5 5.5M6 5h13v13"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
     <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></symbol>
+    <symbol id="divide" viewBox="0 0 24 24"><path d="M12 2v20M8 5H4q-2 0-2 2v10q0 2 2 2h4M16 5h4q2 0 2 2v10q0 2-2 2h-4M8 9l-3 3 3 3M16 9l3 3-3 3"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><circle cx="8.4" cy="12" r="6.5"/><circle cx="15.6" cy="12" r="6.5"/></symbol>
+    <symbol id="drag" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14l4-4M10.5 6.5l3-3a5 5 0 0 1 7 7l-3 3M13.5 17.5l-3 3a5 5 0 0 1-7-7l3-3"/></symbol>
     <symbol id="frames" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M9 4v5m6-5v5M9 15v5m6-5v5"/></symbol>
   </svg>
   <header class="wrap" id="top">
@@ -67,6 +71,7 @@
         <svg aria-hidden="true"><use href="#frames"/></svg>
         <h2 id="practice" data-t="practice">Flight replay</h2>
         <span id="context" data-t="context">Practice scene · No screen capture</span>
+        <button id="duoToggle" aria-pressed="false" aria-controls="duo"><svg aria-hidden="true"><use href="#divide"/></svg><span data-t="duo">Compare</span></button>
         <button class="flight" id="fly"><svg><use href="#play"/></svg><span data-t="try">Try the flight</span></button>
       </div>
       <div class="film" id="film">
@@ -82,6 +87,33 @@
           <button aria-pressed="false">C</button>
         </div>
         <span data-t="keys">← → to compare</span>
+      </div>
+      <div id="duo" hidden>
+        <div class="wipe" id="wipe">
+          <img id="after" draggable="false" alt="">
+          <img id="before" draggable="false" alt="">
+          <span class="seam" aria-hidden="true"><svg><use href="#drag"/></svg></span>
+          <span class="badge first"></span><span class="badge last"></span>
+          <input id="divider" type="range" min="0" max="100" value="50" aria-describedby="adjust">
+        </div>
+        <div class="compare-tools">
+          <div id="pairs" class="segments">
+            <button data-pair="AB" aria-pressed="true">A / B</button>
+            <button data-pair="BC" aria-pressed="false">B / C</button>
+            <button data-pair="AC" aria-pressed="false">A / C</button>
+          </div>
+          <div id="effects" class="segments">
+            <button id="split" aria-pressed="true"><svg aria-hidden="true"><use href="#divide"/></svg><span data-t="split">Split</span></button>
+            <button id="blend" aria-pressed="false"><svg aria-hidden="true"><use href="#layers"/></svg><span data-t="blend">Blend</span></button>
+          </div>
+          <output id="fraction" for="divider" aria-live="off"></output>
+          <div class="share">
+            <button id="share"><svg aria-hidden="true"><use href="#link"/></svg><span data-t="share">Copy view link</span></button>
+            <button id="save"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="save">Save PNG</span></button>
+          </div>
+        </div>
+        <p id="adjust" role="status"></p>
+        <input id="url" type="text" aria-label="Example link" readonly hidden>
       </div>
       <div id="field" hidden>
         <div class="runway">
@@ -108,6 +140,18 @@
       </div>
     </section>
     <noscript>This example needs JavaScript. The Windows app works offline.</noscript>
+    <section class="read-feature wrap" aria-labelledby="reading">
+      <div>
+        <h2 id="reading" data-t="reading">Hear the words you missed.</h2>
+        <p data-t="recognize">On Windows, open Read text and drag around a subtitle, warning or menu. Check the words, then listen to just the part you select.</p>
+        <p data-t="local">CueReplay uses your installed Windows OCR languages. It reads the image with masks applied. You decide when to replace the reply or speak.</p>
+        <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.3.0"><span data-t="changes">What’s new in v0.3.0</span><svg aria-hidden="true"><use href="#away"/></svg></a>
+      </div>
+      <figure>
+        <img class="en-shot" width="1080" height="712" src="art/read-en.webp" alt="Windows Read text recognizes Gate missed in frame C.">
+        <img class="zh-shot" width="1080" height="712" src="art/read-zh.webp" alt="Windows 版框选 C 图，识别出 Gate missed。">
+      </figure>
+    </section>
     <section class="guide wrap" id="guide">
       <div>
         <h2 data-t="guide">Windows guide</h2>

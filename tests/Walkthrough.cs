@@ -21,10 +21,10 @@ namespace CueReplay
             return a + (b-a) * (fraction * fraction * (3 - 2*fraction));
         }
 
-        private void Scene(Point pos, int ticks, int click = 0)
+        private void Scene(Point pos, int ticks, int click = 0, Window view = null)
         {
-            var root = (FrameworkElement)Main.Content;
-            FitContents(H,W);
+            var root = (FrameworkElement)(view ?? Main).Content;
+            if (view == null) FitContents(H,W);
             root.UpdateLayout();
             root.Measure(new Size(W,H));
             root.Arrange(new Rect(0,0,W,H));
@@ -127,6 +127,27 @@ namespace CueReplay
                     NextArea();
                     Scene(cycle,3,16);
                     Scene(hide,11);
+                }
+                var inspect = Locate(Btn("Compare"),.48,.48);
+                Scene(inspect,3,12);
+                using (var tool = CreateInspector(false))
+                {
+                    Scene(hide,8,0,tool.Box);
+                    var surface=tool.Surface;
+                    var view=surface.View;
+                    var root=(FrameworkElement)tool.Box.Content;
+                    for (int i=0; i<=22; i++)
+                    {
+                        double fraction=.5+.26*Math.Sin(i*Math.PI/11);
+                        surface.Position(fraction);
+                        var grip=surface.TranslatePoint(new Point(view.Left+fraction*view.Width,view.Top+view.Height/2),root);
+                        Scene(grip,1,0,tool.Box);
+                    }
+                    surface.SetBlend(true);
+                    Scene(hide,11,0,tool.Box);
+                    surface.SetBlend(false);
+                    surface.Reset();
+                    Scene(hide,8,0,tool.Box);
                 }
                 File.AppendAllText(Path.Combine(folder,"frames.txt"),"file 'frame-"+(slide-1).ToString("D3")+".png'\n");
                 Console.WriteLine("Rendered {0} practice snapshots.",slide);

@@ -9,16 +9,22 @@ const {chromium} = require('playwright');
 const out = path.resolve(__dirname, '../build/web');
 fs.mkdirSync(out, {recursive:true});
 let base = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../build/CueReplay-Practice.html')).href;
+// --static supplies the unmodified site assets from disk at a synthetic origin.
+// --site exercises a real HTTP listener. Both retain all request and CSP checks.
+const servedFromDisk = base === '--static';
+if (servedFromDisk) base = 'https://cuereplay.test/';
 const problems = [];
 async function check() {
   const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome', headless:true});
   try {
     const page = await browser.newPage({viewport:{width:1440, height:960}, reducedMotion:'reduce', colorScheme:'light'});
+    if (servedFromDisk) await page.route('https://cuereplay.test/**',
+      route => route.fulfill(siteAsset(route.request().url())));
     page.on('pageerror', e => problems.push(e.message));
     page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
     page.on('request', r => {
       if (r.url().startsWith('data:')) return;
-      if (!r.url().startsWith(new URL('.', base).href) || r.method() !== 'GET') problems.push(r.url());
+      if (!r.url().startsWith(new URL('.', base).href) || r.method() !== 'GET') problems.push('Unexpected request to ' + new URL(r.url()).origin);
       if (base.startsWith('file:') && r.resourceType() !== 'document') problems.push('Unexpected resource');
     });
     await page.addInitScript(() => {
@@ -141,6 +147,13 @@ async function check() {
     assert.equal(await at('#practice').textContent(),'Gate cleared');
     await snap('pass');
     // Local flight results are not addressable as public sample frames.
+    await click('duoToggle');
+    assert(await at('#duo').isVisible() && await at('#share').isHidden());
+    assert.match(await at('#before').getAttribute('src'),/^data:image\/jpeg/);
+    assert.match(await at('.badge.last').textContent(),/2\.52/);
+    await click('blend');
+    assert(!new URL(page.url()).searchParams.has('compare'));
+    await click('duoToggle');
     await at('.still').nth(2).click();
     assert(!new URL(page.url()).searchParams.has('frame'));
     await page.keyboard.press('Escape');
@@ -207,23 +220,113 @@ async function check() {
     if (!base.startsWith('file:')) assert(!new URL(page.url()).searchParams.has('play'));
     await page.goto(base+'?lang=en&frame=unknown',{waitUntil:'load'});
     assert.equal(await at('.still:visible').count(),3);
+    await layout(1440,960);
+    await page.goto(base+'?lang=zh&compare=AB&at=42&unused=private',{waitUntil:'load'});
+    assert(await at('#duo').isVisible() && await at('#film').isHidden());
+    assert.equal(await at('#divider').inputValue(),'42');
+    assert.equal(await at('#fraction').innerText(),'A 42%');
+    assert.equal(await page.evaluate(() => document.activeElement.id),'divider');
+    await snap('split-zh');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await at('#divider').inputValue(),'43');
+    await page.keyboard.press('Home');
+    assert.equal(await at('#divider').inputValue(),'0');
+    await page.keyboard.press('End');
+    assert.equal(await at('#divider').inputValue(),'100');
+    const slide = await at('#divider').boundingBox();
+    await page.mouse.move(slide.x+slide.width/2,slide.y+slide.height/2);
+    await page.mouse.down();
+    await page.mouse.move(slide.x+slide.width*.3,slide.y+slide.height*.35,{steps:7});
+    await page.mouse.up();
+    assert(Math.abs(Number(await at('#divider').inputValue())-30)<=2,'mouse controls wipe');
+    await at('#divider').dblclick();
+    assert.equal(await at('#divider').inputValue(),'50');
+    await at('[data-pair=BC]').click();
+    await click('blend');
+    assert(await at('#wipe').evaluate(e => e.classList.contains('blended')));
+    assert.equal(await at('#before').evaluate(e => getComputedStyle(e).opacity),'0.5');
+    assert.equal(await at('#before').getAttribute('src'),await at('.still img').nth(1).evaluate(e=>e.src));
+    await at('#divider').press('ArrowLeft');
+    await at('#line').fill('Private edited hint');
+    await click('share');
+    const link = await page.evaluate(()=>window.copied);
+    assert.equal(link,'https://a842869143-source.github.io/cuereplay/?lang=zh&compare=BC&mode=blend&at=49');
+    const exportView = async () => {
+      const done = page.waitForEvent('download',{timeout:5000});
+      await click('save');
+      const file = await done;
+      assert.equal(file.suggestedFilename(),'CueReplay-BC.png');
+      const png = fs.readFileSync(await file.path());
+      assert(png.readUInt32BE(16)===1488 && png.readUInt32BE(20)===954 && png.length>100000);
+      return png;
+    };
+    const saved = await exportView();
+    await at('#line').fill('Second hint');
+    assert(saved.equals(await exportView()), 'edited answers do not change PNG pixels');
+    await page.evaluate(()=>{window.noCopy=true;});
+    await click('share');
+    assert.equal(await at('#url').inputValue(), link);
+    assert(await at('#url').isVisible());
+    await click('language');
+    assert(await at('#url').isHidden());
+    assert.equal(await at('#line').inputValue(),'Second hint');
+    if (!base.startsWith('file:')) {
+      assert.equal(new URL(page.url()).searchParams.get('mode'),'blend');
+      assert.equal(new URL(page.url()).searchParams.get('at'),'49');
+    }
+    await layout(390,844);
+    await at('.deck').evaluate(e=>e.scrollIntoView({block:'start'}));
+    await snap('blend-mobile-en');
+    for (const locale of ['en','zh']) {
+      if (locale === 'zh') await click('language');
+      for (const width of widths) {
+        await layout(width,844);
+        assert(await page.evaluate(() => ['.cap','.compare-tools','#pairs','#effects','.share'].every(
+          selector => {
+            const node=document.querySelector(selector);
+            const r=node.getBoundingClientRect();
+            return node.scrollWidth<=node.clientWidth+1 && r.left>=0 && r.right<=innerWidth &&
+              [...node.querySelectorAll('button')].every(b=>b.scrollWidth<=b.clientWidth+1);
+          })), 'Comparison controls overflow at '+width+' in '+locale);
+      }
+    }
+    await page.keyboard.press('Escape');
+    assert(await at('#film').isVisible());
+    assert.equal(await at('#line').inputValue(),'Second hint');
+    await page.goto(base+'?lang=en&compare=AC&mode=blend&at=88',{waitUntil:'load'});
+    assert.equal(await at('#pairs [aria-pressed=true]').getAttribute('data-pair'),'AC');
+    assert.equal(await at('#blend').getAttribute('aria-pressed'),'true');
+    assert.equal(await at('#divider').inputValue(),'88');
+    await click('split');
+    await click('question');
+    assert(await at('#film').isVisible() && !await at('#duo').isVisible());
+    await page.goto(base+'?lang=en&compare=AB&mode=surprise&at=-12',{waitUntil:'load'});
+    assert.equal(await at('#split').getAttribute('aria-pressed'),'true');
+    assert.equal(await at('#divider').inputValue(),'50');
+    await page.goto(base+'?lang=en&compare=XX',{waitUntil:'load'});
+    assert(await at('#film').isVisible() && !await at('#duo').isVisible());
     assert.deepEqual(problems,[]);
-    console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel, linked frames, flight entry');
+    console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel, linked frames, flight entry, split, blend, private PNG and comparison links');
   } finally { await browser.close(); }
+}
+function siteAsset(url) {
+  const file = new URL(url,'http://localhost').pathname.slice(1) || 'index.html';
+  const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+  if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|read-(en|zh)\.webp|horizon-(day|dusk)\.webp))$/.test(file)) {
+    return {status:404,body:''};
+  }
+  return {status:200,contentType:mime[file.split('.').pop()],body:fs.readFileSync(path.resolve(__dirname,'../docs',file))};
 }
 async function main() {
   if (base !== '--site') return check();
   const server = require('node:http').createServer((req,res) => {
-    const file = new URL(req.url,'http://localhost').pathname.slice(1) || 'index.html';
-    const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
-    if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|horizon-(day|dusk)\.webp))$/.test(file)) {
-      res.writeHead(404); res.end(); return;
-    }
-    res.setHeader('Content-Type',mime[file.split('.').pop()]);
-    res.end(fs.readFileSync(path.resolve(__dirname,'../docs',file)));
+    const asset = siteAsset(req.url);
+    if (asset.contentType) res.setHeader('Content-Type',asset.contentType);
+    res.writeHead(asset.status);
+    res.end(asset.body);
   });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   base = 'http://127.0.0.1:' + server.address().port + '/';
   try { await check(); } finally { server.close(); }
 }
-main().catch(e => {console.error(e.message, problems); process.exitCode = 1; });
+main().catch(e => {console.error(e.stack, problems); process.exitCode = 1; });

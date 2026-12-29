@@ -234,25 +234,35 @@ namespace CueReplay
             row.Children.Add(Cancel(check));
             row.Children.Add(UI.Button(T("Save PNG…", "保存 PNG…"), "Primary", () => check.DialogResult = true));
             if (!Modal(check)) return;
-            var picker = new SaveFileDialog { Filter = "PNG|*.png", FileName = "CueReplay-" +
-                DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png", OverwritePrompt = true, RestoreDirectory = true };
+            var original = board;
             dialog = true;
             try
             {
-                if (picker.ShowDialog(Main) != true) return;
-                if (!string.Equals(Path.GetExtension(picker.FileName), ".png", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException();
-                using (var buffer = new MemoryStream())
-                {
-                    var encoder = new PngBitmapEncoder();
-                    encoder.Frames.Add(BitmapFrame.Create(preview));
-                    encoder.Save(buffer);
-                    File.WriteAllBytes(picker.FileName, buffer.ToArray());
-                }
-                Message(T("Saved the review card.", "已保存复盘图片。"));
+                if (PngFile.Save(Main, preview, () => !done && board == original))
+                    Message(T("Saved the review card.", "已保存复盘图片。"));
             }
             catch (Exception) { Message(T("Could not save the PNG. Choose a writable folder.", "PNG 保存失败，请换一个可写目录。")); }
             finally { dialog = false; }
+        }
+    }
+
+    internal static class PngFile
+    {
+        internal static bool Save(Window owner, BitmapSource preview, Func<bool> current)
+        {
+            var picker = new SaveFileDialog { Filter = "PNG|*.png", FileName = "CueReplay-" +
+                DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png", OverwritePrompt = true, RestoreDirectory = true };
+            if (picker.ShowDialog(owner) != true || !current()) return false;
+            if (!string.Equals(Path.GetExtension(picker.FileName), ".png", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException();
+            using (var buffer = new MemoryStream())
+            {
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(preview));
+                encoder.Save(buffer);
+                File.WriteAllBytes(picker.FileName, buffer.ToArray());
+            }
+            return true;
         }
     }
 }

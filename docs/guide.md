@@ -14,7 +14,7 @@ The exercise, replay tools and Windows reader work without an account or API key
 
 ## Try it in a minute
 
-1. **Fly once without steering.** [Open the exercise](https://a842869143-source.github.io/cuereplay/?lang=en), choose **Try the gate**, and start. After six seconds, compare A, B and C. The answers in this exercise are prewritten.
+1. **Fly once without steering.** [Open the exercise](https://a842869143-source.github.io/cuereplay/?lang=en), choose **Try the flight**, then **Start 6-second run**. After six seconds, compare A, B and C. The answers in this exercise are prewritten.
 2. **Hear the tip.** Press **Hear the tip**, or read it if your browser has no matching local voice. Try again. Hold Left when the ring turns amber.
 3. **Try a real window.** Unzip the [portable build](https://github.com/a842869143-source/cuereplay/releases/latest) and launch `CueReplay.exe`. Use **Choose window** to buffer the exercise, fly again, then press `Ctrl+Alt+F9`. The ZIP includes the same playable exercise as an offline HTML file.
 
@@ -30,6 +30,33 @@ The executable is unsigned. Windows may show a SmartScreen warning. Verify the S
 ![An amber search rectangle around a closing gate across all three frames](images/area-en.png)
 
 An amber rectangle guides frame selection. It leaves every pixel visible. Use **Mask** to cover private information with a black box at the same relative location across all frames. Check each frame for moving details. The filmstrip and hover preview use the same masks. **Save PNG** [previews a flat image](images/export-en.png) with the question. Include the answer only if you want it visible.
+
+## Compare two frames
+
+Choose **Compare** with at least two frames on the board, or [try the split in your browser](https://a842869143-source.github.io/cuereplay/?lang=en&compare=AB).
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/compare-light-en.png">
+  <img src="images/compare-en.png" width="100%" alt="Windows split comparison with frame A on the left and B on the right">
+</picture>
+
+- **Small changes.** Pick A/B, B/C or A/C. Drag across the picture. `←` and `→` move one percentage point at a time. `Home` shows the second frame and `End` shows the first.
+- **Movement.** Choose **Blend**. Drag to change the first frame’s opacity. If the aspect ratios differ, the second frame fits inside the first without stretching. There is no automatic camera alignment.
+- **A fixed detail.** Scroll over it to zoom to 2× or 4×. Right-drag or press `Shift` with an arrow to pan. Switching pairs keeps the position. Press `0` to reset. If you used **Find a change**, Compare opens on that area. **Fit box** takes you back there.
+- **Save a view.** Check the preview before saving. The PNG uses the current crop, frame times and split or blend ratio. It omits replies and OCR text. `Esc` returns from the preview, then back to your original timeline.
+
+The [web exercise](https://a842869143-source.github.io/cuereplay/?lang=en&compare=BC&mode=blend) and single HTML file support splitting, blending and saving a practice PNG. **Copy view link** reproduces the built-in example with just the language, pair, mode and percentage. After your own flight you can save a PNG. Reset the example to get the link option back. Zoom, pan and OCR are Windows app features.
+
+## Read text in a frame
+
+1. Open **Read text**. In the practice flight pick C and English (US). Draw around *Gate missed* on the right. For your own images select the language you see on screen.
+2. Release to recognize the crop, or choose **Read whole frame**. If you marked a change, **Read box** reuses the same area. Black privacy masks apply before recognition. An amber box only selects pixels.
+3. Correct any mistakes. **Replace reply** fills the board and voice bar. **Replace & speak** or `Ctrl+Enter` also requests speech with the current voice and mic wait settings. **Select part of a long result** to use just that passage. The app waits for a shorter passage if it exceeds 240 characters.
+4. Switching frames or modes discards uncommitted edits. `Esc` keeps the previous reply. Recognition alone does not copy, speak or submit a question.
+
+![A real Windows OCR result from frame C](art/read-en.webp)
+
+Windows recognition languages and speech voices are separate. If the list is empty, check the OCR component in Windows language options, install a language, then reopen Read text. The sampled image has limited resolution. Try a tighter crop or type the line if small, stylized or blurred text is hard to read. Verify numbers and instructions before acting on them.
 
 ## Ask once
 

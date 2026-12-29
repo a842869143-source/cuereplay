@@ -40,6 +40,8 @@ namespace CueReplay
             On("Alternative", NextArea);
             On("Undo", () => { cover.Undo(); PaintFrames(); });
             On("Card", SaveCard);
+            On("Compare", () => Inspect(false));
+            On("Extract", () => Inspect(true));
             var rail = Find<Border>("Rail");
             rail.MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e)
             {
@@ -82,10 +84,10 @@ namespace CueReplay
             root.RowDefinitions[0].Height = new GridLength(mini ? 43 : tight ? 48 : 56);
             Find<Grid>("Studio").Margin = Find<StackPanel>("Desk").Margin = Find<DockPanel>("Header").Margin = new Thickness(gutter,0,gutter,0);
             Label("SceneTitle").FontSize = tight ? 19 : 22;
-            Find<DockPanel>("Headline").Margin = new Thickness(0, mini ? 5 : tight ? 9 : 18, 0, mini ? 5 : tight ? 9 : 14);
+            Find<DockPanel>("Headline").Margin = new Thickness(0, mini ? 5 : tight ? 9 : 15, 0, mini ? 5 : tight ? 9 : 13);
             Find<UniformGrid>("Strip").Height = mini ? 27 : tight ? 34 : 46;
             Find<Canvas>("Ruler").Height = mini ? 0 : 25;
-            Find<DockPanel>("Tools").Margin = new Thickness(0, tight ? 3 : 8, 0, mini ? 4 : tight ? 6 : 14);
+            Find<DockPanel>("Tools").Margin = new Thickness(0, tight ? 3 : 8, 0, mini ? 4 : tight ? 6 : 11);
             Find<DockPanel>("ModePanel").Margin = new Thickness(0, mini ? 5 : tight ? 8 : 16, 0, mini ? 5 : tight ? 7 : 13);
             Find<DockPanel>("Foot").Margin = new Thickness(0, 0, 0, tight ? 4 : 11);
             Find<Grid>("Film").Margin = new Thickness(0, mini ? 6 : tight ? 4 : 11, 0, 0);
@@ -136,7 +138,10 @@ namespace CueReplay
                 string context = masking ? T("Drag to mask all frames", "拖动框选，遮挡全部画面") :
                     !focus && (finding || options != null) ? T("Amber box compares only", "黄框只比较变化，不会遮挡") :
                     StaleFrame() ? T("Check the last frame", "请检查末帧是否有效") : "";
-                scene.Text = context == "" ? summary : context;
+                string concise = w > 0 && w < 960 && !focus
+                    ? board.Frames.Length + T(board.Frames.Length == 1 ? " frame" : " frames", " 帧") : summary;
+                scene.Text = context == "" ? concise : context;
+                UI.Visible(Label("SceneTitle"), !tiny || context == "" || focus);
                 scene.ToolTip = context == "" ? summary : Label("Tip").Text;
                 scene.Foreground = UI.Brush(context == "" ? "Dim" : "Accent");
             }
@@ -495,7 +500,16 @@ namespace CueReplay
                         FontSize = 12, Foreground = UI.Brush("Slate") } };
                 var stem = new Border { Width = selected ? 3 : 2, Height = canvas.ActualHeight, Background = flag.Background };
                 double x = width * (board.Picks[i] + .5) / board.Frames.Length;
-                Canvas.SetLeft(stem, x - 1);
+                Canvas.SetLeft(stem, x - stem.Width/2);
+                if (selected)
+                {
+                    double span = Math.Min(width, Math.Max(9, width / board.Frames.Length));
+                    var band = new Border { Width = span, Height = canvas.ActualHeight,
+                        Background = new SolidColorBrush(Color.FromArgb(28, 255, 202, 118)),
+                        BorderBrush = UI.Brush("Amber"), BorderThickness = new Thickness(1, 0, 1, 2) };
+                    Canvas.SetLeft(band, Math.Max(0,Math.Min(width-span, x-span/2)));
+                    canvas.Children.Add(band);
+                }
                 double rightmost = width - (shots.Length-i)*(size+2);
                 double left = Math.Max(0, Math.Min(rightmost, Math.Max(last + size + 2,x-size/2)));
                 Canvas.SetLeft(flag,left);
@@ -508,6 +522,7 @@ namespace CueReplay
         {
             bool busy = capture != null;
             bool any = !board.Empty;
+            UI.Visible(Label("SceneTitle"), true);
             Label("SceneTitle").Text = busy ? T("Buffering", "正在采样") : focus ? T("Clean view", "专注复盘") :
                 any ? T("Replay board", "复盘板") : T("New replay", "新建复盘");
             UI.Visible(Find<Border>("SceneTag"), any || busy);
@@ -517,6 +532,15 @@ namespace CueReplay
                 Label("SceneInfo").ToolTip = null;
                 Label("SceneInfo").Foreground = UI.Brush("Dim");
             }
+            Btn("Compare").Content = T("Compare", "对比");
+            Btn("Compare").ToolTip = T("Compare two frames with a split or blend", "拖动分界线或叠影，对比两张画面");
+            Btn("Extract").Content = T("Read text", "框选读字");
+            Btn("Extract").ToolTip = T("Select, check and hear text with Windows OCR", "用 Windows 识别画面文字，校对后朗读");
+            Glyph.Set(Btn("Compare"), "split");
+            Glyph.Set(Btn("Extract"), "text");
+            UI.Visible(Find<Border>("InspectActions"), any && !focus && !busy);
+            UI.Visible(Btn("Compare"), board.Picks.Length >= 2);
+            UI.Visible(Find<Border>("InspectLine"), board.Picks.Length >= 2);
             Btn("Record").Content = busy ? T("Freeze now", "定格") : T("Choose window", "选取窗口");
             Glyph.Set(Btn("Record"), busy ? "stop" : "record");
             Btn("Record").Style = UI.Style(busy ? "Stop" : any ? "Control" : "Primary");
@@ -586,7 +610,7 @@ namespace CueReplay
         {
             normal = focus ? T("Open Skydive, ask about the images, then select Stop there. Esc returns to editing.",
                 "请自行打开 Skydive，询问画面，结束后在其中点停止。Esc 返回编辑。") :
-                sample ? T("Sample reply. Type your own or press Enter to read it aloud.",
+                sample && answer.Text == Cue(prefs.Chinese) ? T("Sample reply. Type your own or press Enter to read it aloud.",
                     "这是预写的示例回答。可以直接修改，按 Enter 朗读。") :
                 T("Enter reads the answer. Open Settings to set up a voice shortcut.", "Enter 朗读回答。在设置中可配置朗读快捷键。");
             if (capture != null) normal = T("Only your chosen window is buffered. No audio is captured.", "仅采样你选择的窗口，不录音。");

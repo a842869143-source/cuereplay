@@ -30,16 +30,16 @@ try {
     $references = @('/r:System.Runtime.dll','/r:System.Runtime.InteropServices.WindowsRuntime.dll',
         '/r:System.Runtime.WindowsRuntime.dll','/r:System.Collections.dll','/r:System.Threading.Tasks.dll',
         '/r:System.Runtime.Extensions.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Xaml.dll')
-    foreach ($item in @('Foundation','Graphics','Storage','System','Media')) {
+    foreach ($item in @('Foundation','Graphics','Storage','System','Media','Globalization')) {
         $file = Join-Path $metadata "Windows.$item.winmd"
         if (-not (Test-Path -LiteralPath $file)) { throw "Missing Windows metadata file $file" }
         $references += "/r:$file"
     }
-    foreach ($item in @('WindowsBase','PresentationFramework','PresentationCore','System.Speech')) {
+    foreach ($item in @('WindowsBase','PresentationFramework','PresentationCore','System.Speech','UIAutomationProvider','UIAutomationTypes')) {
         $references += "/r:$fx\WPF\$item.dll"
     }
     $resources = @('/resource:src\UI\Theme.xaml,Theme.xaml','/resource:src\UI\Main.xaml,Main.xaml',
-        '/resource:src\UI\Bar.xaml,Bar.xaml','/resource:build\Logo.png,Logo.png',
+        '/resource:src\UI\Inspector.xaml,Inspector.xaml','/resource:src\UI\Bar.xaml,Bar.xaml','/resource:build\Logo.png,Logo.png',
         '/resource:docs\art\canyon.jpg,Canyon.jpg',
         '/win32icon:build\CueReplay.ico','/win32manifest:src\app.manifest')
     $sources = @(Get-ChildItem -LiteralPath 'src' -Filter '*.cs' -File -Recurse |
@@ -49,7 +49,6 @@ try {
     Write-Output "Built $build\CueReplay.exe"
 
     if ($Test -or $Render -or $Clips -or $Probe -or $Package) {
-        $references += @("/r:$fx\WPF\UIAutomationProvider.dll","/r:$fx\WPF\UIAutomationTypes.dll")
         & $compiler @common @references @resources /define:CUEREPLAY_TEST /target:exe /main:CueReplay.Checks /out:build\Checks.exe @sources tests\*.cs
         Assert-LastTool 'Check compiler'
         if ($Render) { & .\build\Checks.exe --render } else { & .\build\Checks.exe }

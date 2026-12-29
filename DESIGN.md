@@ -100,6 +100,8 @@ Use the hand-drawn paths in `Glyph`. Buttons scale a 24-unit drawing to 17 units
 
 ## Components
 - **Timeline.** Show the strip when editing more than three frames. Space samples by index and label them with recorded times. Hover to preview a sample. Drag to change the selected frame.
+- **Compare.** Use one centered view for both frames. Keep the divider and timestamps at screen size while zooming. The left frame owns the displayed percentage. In blend mode the number controls opacity. Exports put timestamps outside the image and leave the draggable handle out.
+- **Read text.** Keep the image visible above the language, correction field and two explicit actions. The amber box marks a crop. A black mask is already baked into its pixels. Use the existing voice settings and retain the original reply until the user accepts.
 - **Dialogs.** Keep the title and action row visible as the body scrolls. Separate the footer with a thin divider.
 - **Voice.** Keep Read aloud beside the reply. Press Enter to start. The button says Play now while waiting for microphone release. During speech, it turns red and says Stop.
 - **Find a change.** The amber outline marks the area to compare. Keep this reminder in the heading even when the toolbar hint no longer fits.

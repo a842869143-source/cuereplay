@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=zh">
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;compare=AB">
     <picture>
       <source media="(max-width: 575px) and (prefers-color-scheme: dark)" srcset="docs/brand/compact-dusk-zh.jpg">
       <source media="(max-width: 575px)" srcset="docs/brand/compact-day-zh.jpg">
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cover-dusk-zh.webp">
-      <img alt="听招 CueReplay · Skydive 的 Windows 复盘与朗读助手" src="docs/brand/cover-day-zh.webp" width="100%">
+      <img alt="听招 CueReplay · 在 Windows 上对比两帧、框选读字。点图体验拖动对比。" src="docs/brand/cover-day-zh.webp" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong>听招</strong> 为 Skydive 提供窗口回放和语音朗读，也可直接打开本地录像。
+  <strong>回看 Windows 窗口最近 12 秒。</strong> 找出变化，听清一行字，也能请 Skydive 给一句提示。
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ## 什么时候该左转？
 
-点图放大，找出门环变黄的那一帧。
+[拖动对比 A 和 B](https://a842869143-source.github.io/cuereplay/?lang=zh&compare=AB)，看看门环哪边先关上。点下面任意一帧可以放大。
 
 <p align="center">
   <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;frame=A"><img src="docs/brand/frame-a.webp" width="32%" alt="放大 A 帧，结束前 4.80 秒，蓝色门环完全打开"></a>
@@ -39,7 +39,7 @@
 
 **B 帧。** 距离结束还有 2 秒，门环从蓝色变成金色，右半边已经被挡住了。这时顺着白箭头往左靠。
 
-[试飞 6 秒，看看自己的三帧](https://a842869143-source.github.io/cuereplay/?lang=zh&play=1) · 用方向键或拖动画面。练习只用内置场景，无需 Skydive，也不读取屏幕。
+[试飞 6 秒](https://a842869143-source.github.io/cuereplay/?lang=zh&play=1)，用方向键或手指拖动转向。飞完可以对比自己的三帧，存成 PNG。只有内置示例能生成对比链接。练习无需 Skydive，也不读取屏幕。
 
 </details>
 
@@ -49,16 +49,16 @@
 
 1. **定格三帧**　按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>，对照变化前后和最后一帧。
 2. **圈出没看清的地方**　点「框选找变化」，用黄框圈住区域。点「换一个」切换候选，再拖动时间轴微调。
-3. **征求提示**　用黑框遮挡隐私，检查每一帧。复制问题，自己发给 Skydive。也可以导出 PNG 请朋友看看，默认不附回答。
+3. **对比两帧**　拖动分界线，或[把 B 和 C 叠起来看](https://a842869143-source.github.io/cuereplay/?lang=zh&compare=BC&mode=blend&at=58)。滚轮可以同步放大两帧。先用黑框遮住隐私，保存对比图前检查预览。
 
 <details>
-<summary><b>看实机演示，拖动时间轴、框选、换帧</b></summary>
+<summary><b>看 Windows 演示，圈出变化、放大、拖动对比</b></summary>
 
 <p align="center">
   <a href="docs/brand/replay-zh.gif">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/area-zh.png">
-      <img src="docs/brand/replay-zh.gif" width="100%" alt="听招实机示例。拖动时间条，圈选门环区域，切换到下一处变化。">
+      <img src="docs/brand/replay-zh.gif" width="100%" alt="听招实机示例。拖动时间轴，圈出门环，在同一位置分屏对比两帧。">
     </picture>
   </a>
 </p>
@@ -67,13 +67,21 @@
 
 </details>
 
+## 听清一闪而过的提示
+
+用 Windows 版的飞行示例试一下。点「框选读字」选 **C**，语言选英语，框住右侧的 *Gate missed*。校对后点「替换并朗读」。只想听一句，选中那一句就行。
+
+[![Windows 本机识别 C 帧里的 Gate missed，可先校对再朗读](docs/art/read-zh.webp)](docs/guide.zh-CN.md#框选读字)
+
+识字用的是 Windows 已安装的 OCR 语言，只处理应用黑色遮挡后的画面。识别完成后由你决定是否替换回答和朗读。[查看用法](docs/guide.zh-CN.md#框选读字)
+
 ## 边操作，边听提示
 
 <img src="docs/images/bar-zh.png" width="470" alt="听招悬浮朗读条，支持输入一句回答、朗读和置顶">
 
 按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F8</kbd> 呼出朗读条。粘贴一句回答，按 <kbd>Enter</kbd> 就能听。点「置顶 30 秒」把它留在屏幕上，鼠标点击可以穿透。按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F10</kbd> 重听或停止。
 
-**复盘和朗读可以离线使用。** 需要 AI 解读时请自行启动 Skydive。可以请它在听招的回答框输入一句话，真实会话的自动填框尚未验证，随时可手动粘贴。遇到中文显示异常，试试「复制英文提问 · 中文回答」。
+**复盘和朗读可以离线使用。** 需要 AI 解读时，复制问题，自行启动 Skydive，核对后发送。可以请它在听招的回答框输入一句话，真实会话的自动填框尚未验证，随时可手动粘贴。遇到中文显示异常，试试「复制英文提问 · 中文回答」。
 
 <details>
 <summary><b>下载哪个文件，怎么运行？</b></summary>

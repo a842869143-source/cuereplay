@@ -347,6 +347,7 @@ namespace CueReplay
                 if (from.Text != to.Text) to.Text = from.Text;
                 popupUntil = 0;
                 VoiceUi();
+                if (sample) HelpText();
             }
             finally { sync = false; }
         }

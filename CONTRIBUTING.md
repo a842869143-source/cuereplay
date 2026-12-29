@@ -17,6 +17,8 @@ Use a 64-bit Windows PowerShell in the repository root. The app is a .NET Framew
 ```
 
 - `-Test` runs deterministic checks on generated material. `-Render` also renders the WPF layouts to `build\screens` and practice frames to `build\practice`. The desktop build embeds the static background from `docs\art\canyon.jpg`. See [artwork and typography](docs/credits.md) for sources.
+- `.\build\Checks.exe --ocr` exercises real Windows recognition on generated text and, with English installed, on the practice flight. Install an English or Simplified Chinese OCR pack for the probe. Installed SAPI voices are used to synthesize to memory. Standard CI uses controlled recognition results for cancellation and selection checks, so it needs no language packs for OCR.
+- `.\build\Checks.exe --inspect-window` exercises an off-screen WPF dialog and a simulated mic hold and session interruption. It uses no desktop capture or global shortcuts.
 - `-Package` runs the checks, validates JS, creates a self-contained exercise, verifies every ZIP entry and writes `build\SHA256SUMS.txt`. It requires Node.js 20 or later. The EXE alone needs neither Node.js nor the HTML file.
 - `-Clips` creates two test MP4s in `build\fixtures` using FFmpeg with libx264 and exercises the Windows decoder. Use standard Windows media components.
 - `-Probe` runs opt-in live tests in the current Windows session. It briefly registers and releases three shortcuts, creates test windows, synthesizes WAVs to memory, plays digital silence and captures a moving test window owned by the check process. It needs an interactive unlocked desktop and a playback endpoint. It does not open a recording stream. Avoid running it during sensitive work.
@@ -33,17 +35,18 @@ npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false
 node tools/offline.cjs
 node tests/web.cjs
 node tests/web.cjs --site
+node tests/web.cjs --static
 ```
 
-Set `$env:BROWSER_CHANNEL = 'msedge'` to use Edge. Browser tests require an installed Simplified Chinese font, such as Microsoft YaHei or Noto Sans CJK SC. The second run uses a temporary loopback server with an allowlist of site assets. Tests replace the clipboard and speech interfaces before loading the exercise.
+Set `$env:BROWSER_CHANNEL = 'msedge'` to use Edge. Browser tests require an installed Simplified Chinese font, such as Microsoft YaHei or Noto Sans CJK SC. The second run uses a temporary loopback server with an allowlist of site assets. The third run uses the same files from disk at a synthetic HTTPS origin, useful for isolating browser middleware. It retains the request and CSP checks. Tests replace the clipboard and speech interfaces before loading the exercise.
 
 ## Source map
 
 | Location | Responsibility |
 | --- | --- |
-| `src/Replay` | Single-window capture, MP4 sampling, frame selection, region comparison, opaque masking, exercise art |
+| `src/Replay` | Single-window capture, MP4 sampling, frame selection, region comparison, local OCR, opaque masking, exercise art |
 | `src/Voice` | Local speech, session-owner checks and reminder timing |
-| `src/UI` | WPF views, hotkey handling, field synchronization, caption and preview |
+| `src/UI` | WPF views, hotkey handling, field synchronization, caption, comparison surface, text inspector and preview |
 | `src/Prompts.cs` | Fixed bilingual questions and optional voice instructions |
 | `tests` | Controlled images, transcript-free checks, native probes and browser flows |
 | `docs` | Public practice page, screenshots, evidence and design notes |
