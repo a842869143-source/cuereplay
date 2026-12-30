@@ -147,7 +147,12 @@ namespace CueReplay
                     Scene(hide,11,0,tool.Box);
                     surface.SetBlend(false);
                     surface.Reset();
-                    Scene(hide,8,0,tool.Box);
+                    Scene(hide,5,0,tool.Box);
+                    var difference=(Button)tool.Box.FindName("Difference");
+                    var key=difference.TranslatePoint(new Point(difference.ActualWidth/2,difference.ActualHeight/2),root);
+                    Scene(key,3,12,tool.Box);
+                    surface.SetDifference();
+                    Scene(hide,19,0,tool.Box);
                 }
                 File.AppendAllText(Path.Combine(folder,"frames.txt"),"file 'frame-"+(slide-1).ToString("D3")+".png'\n");
                 Console.WriteLine("Rendered {0} practice snapshots.",slide);

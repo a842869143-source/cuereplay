@@ -67,6 +67,12 @@ namespace CueReplay
             }
         }
 
+        // Joined screenshot batches share the sampled pixels. Only the sequence number changes.
+        internal Frame WithOrdinal(int ordinal)
+        {
+            return Ms == ordinal ? this : new Frame(ordinal, Jpeg, Signature, Width, Height);
+        }
+
         public BitmapImage View(int width)
         {
             using (var stream = new MemoryStream(Jpeg, false))
@@ -94,6 +100,35 @@ namespace CueReplay
             return sum / (255.0 * a.Length);
         }
 
+        // Normalize JPEG orientation before discarding metadata. Ignore absent or malformed tags.
+        private static RotateFlipType Orientation(BitmapFrame frame)
+        {
+            try
+            {
+                var metadata = frame.Metadata as BitmapMetadata;
+                object tag = metadata == null ? null : metadata.GetQuery("/app1/ifd/{ushort=274}");
+                if (tag is ushort)
+                {
+                    switch ((ushort)tag)
+                    {
+                        case 2: return RotateFlipType.RotateNoneFlipX;
+                        case 3: return RotateFlipType.Rotate180FlipNone;
+                        case 4: return RotateFlipType.RotateNoneFlipY;
+                        case 5: return RotateFlipType.Rotate90FlipX;
+                        case 6: return RotateFlipType.Rotate90FlipNone;
+                        case 7: return RotateFlipType.Rotate270FlipX;
+                        case 8: return RotateFlipType.Rotate270FlipNone;
+                    }
+                }
+            }
+            catch (NotSupportedException) { }
+            catch (InvalidOperationException) { }
+            catch (ArgumentException) { }
+            catch (FormatException) { }
+            catch (System.Runtime.InteropServices.COMException) { }
+            return RotateFlipType.RotateNoneFlipNone;
+        }
+
         public static Frame Import(string path, long ordinal)
         {
             // Read local PNG/JPEG only. Decode with a size bound and drop metadata on re-encode.
@@ -109,9 +144,13 @@ namespace CueReplay
                 if ((long)first.PixelWidth * first.PixelHeight > 32000000 ||
                     first.PixelWidth > 12000 || first.PixelHeight > 12000)
                     throw new InvalidDataException("Image dimensions");
+                var transform = decoder is JpegBitmapDecoder ? Orientation(first) : RotateFlipType.RotateNoneFlipNone;
                 stream.Position = 0;
                 using (var image = Image.FromStream(stream, false, true))
+                {
+                    if (transform != RotateFlipType.RotateNoneFlipNone) image.RotateFlip(transform);
                     return FromImage(image, ordinal);
+                }
             }
         }
     }
@@ -236,15 +275,29 @@ namespace CueReplay
             return new[] { a, b, last };
         }
 
-        // A second alert in the very same area may be more relevant than the
-        // brightest flash. Offer up to two visually distinct alternatives.
+        // Preserve the original first choice. Give one of the two alternatives
+        // to a short-lived change if it is distinct from what is already shown.
         public static int[][] Alternatives(byte[][] data)
+        {
+            return Alternatives(data, true);
+        }
+
+        internal static int[][] Alternatives(byte[][] data, bool includeBrief)
         {
             var first = PickSignatures(data);
             var options = new List<int[]> { first };
             int last = data.Length-1;
             if (last <= 2) return options.ToArray();
             var seen = new HashSet<int>(first) { 0 };
+            if (includeBrief)
+            {
+                int flash = BriefChange(data, seen);
+                if (flash > 0)
+                {
+                    options.Add(new[] { 0, flash, last });
+                    seen.Add(flash);
+                }
+            }
             while (options.Count < 3)
             {
                 int chosen = -1;
@@ -261,6 +314,33 @@ namespace CueReplay
                 seen.Add(chosen);
             }
             return options.ToArray();
+        }
+
+        // A switch stays changed. A flash changes and then goes back. For each
+        // RGB component, (|a-b| + |b-c| - |a-c|) / 2 is the distance of b
+        // outside the interval between its neighbours. A linear fade scores zero.
+        // Cache pair distances across the small window instead of decoding again.
+        private static int BriefChange(byte[][] data, HashSet<int> seen)
+        {
+            int n = data.Length, span = Math.Min(6, Math.Max(1, n / 4));
+            var dist = new double[n, n];
+            for (int i = 0; i < n; ++i)
+            for (int j = i + 1; j < n && j <= i + span + 1; ++j)
+                dist[i,j] = Frame.Distance(data[i], data[j]);
+
+            int choice = -1;
+            double best = .018;
+            for (int i = 1; i < n - 1; ++i)
+            {
+                if (seen.Contains(i) || seen.Any(j => Frame.Distance(data[i], data[j]) <= .018)) continue;
+                for (int a = Math.Max(0, i-span); a < i; ++a)
+                for (int c = i+1; c < n && c-a <= span+1; ++c)
+                {
+                    double score = (dist[a,i] + dist[i,c] - dist[a,c]) / (2 + .12 * (c-a-2));
+                    if (score > best) { choice = i; best = score; }
+                }
+            }
+            return choice;
         }
 
         public void Move(int index)

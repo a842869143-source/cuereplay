@@ -1,34 +1,48 @@
-name: Report a problem or suggest a change
-description: Describe a reproducible moment in English or Chinese. No logs or account details needed.
+name: Report a problem or suggest a change / 问题与建议
+description: Use English or Chinese. The practice flight is enough for most reports. / 可用内置飞行示例描述，无需上传真实素材。
 body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Please omit private screenshots, clipboard contents, chats, paths and logs. [Report a security concern privately](https://github.com/a842869143-source/cuereplay/blob/main/SECURITY.md#reporting-a-concern).
+
+        这里的内容会公开。请勿粘贴个人截图、剪贴板内容、聊天、文件路径或日志。[安全问题请优先私下报告](https://github.com/a842869143-source/cuereplay/blob/main/SECURITY.md#中文要点)。
   - type: dropdown
     id: area
     attributes:
       label: Where did it happen? / 出现在哪一步？
       options:
-        - Launch or shortcuts / 启动和快捷键
-        - Window capture / 窗口采样
-        - MP4 or screenshots / 视频或截图
-        - Picking, masking or saving frames / 选帧、遮挡、导出
+        - Launch, action search or shortcuts / 启动、查找操作或快捷键
+        - Open, drop or paste / 打开、拖入或粘贴
+        - Window capture or MP4 / 窗口采样或录像
+        - Playback, frame selection or masking / 回放、选帧或遮挡
+        - Compare or highlight differences / 对比或高亮差异
+        - Read or copy text / 框选读字或复制文字
+        - Mark, copy or save an image / 标注、复制或保存图片
         - Skydive prompt or reply / 提问与回答
         - Voice or reminder / 朗读或提醒
-        - Practice page / 练习页
-        - Suggestion / 使用建议
+        - Browser or offline HTML / 网页或离线 HTML
+        - Other or suggestion / 其他或使用建议
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: What were you trying to do? What happened? / 使用目标与实际结果
-      description: Use the practice flight to describe the problem if possible. Keep private information out of this public issue.
+      label: What were you trying to do? What happened? / 目标与实际结果
+      description: Include the steps and what you expected. A short example helps. / 请说明操作步骤与预期效果，建议也可以直接描述场景。
+      placeholder: |
+        On the sample, I pressed Ctrl+D and chose Difference. I expected…
+        在内置示例中按 Ctrl+D，点「差异」后，我希望……
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: CueReplay version, Windows version and display scale / 版本和显示缩放
-      placeholder: v0.3.0, Windows 11 x64, 150%
+      label: Version and device / 版本与设备
+      description: Include display scale on Windows or browser and page type on mobile. / Windows 请写显示缩放，手机请写浏览器和网页类型。
+      placeholder: v0.4.0, Windows 11 x64, 150% / Android, Chrome, offline HTML
   - type: textarea
     id: fallback
     attributes:
-      label: Did the practice example, manual entry or manual scrubbing work? / 使用示例、手动输入或拖动时间条能否解决？
+      label: Does it happen in the example? Any workaround? / 示例能否复现？有没有临时解决办法？
+      description: Try the built-in flight, manual entry or timeline if relevant. / 可按实际情况试试飞行示例、手动输入或拖动时间轴。

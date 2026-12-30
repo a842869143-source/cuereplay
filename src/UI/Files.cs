@@ -101,41 +101,30 @@ namespace CueReplay
 
         private void Import()
         {
-            if (dialog || capture != null) return;
-            var picker = new OpenFileDialog { Title = T("Open one MP4 or 1–12 images in filename order", "选择一段 MP4 或 1–12 张按文件名排序的截图"),
+            if (!CanImportMaterial) return;
+            var original = board;
+            var picker = new OpenFileDialog { Title = T("Open one MP4 or 1–12 pictures", "选择一段 MP4 或 1–12 张图片"),
                 Filter = "MP4, PNG, JPEG|*.mp4;*.png;*.jpg;*.jpeg|MP4|*.mp4|PNG, JPEG|*.png;*.jpg;*.jpeg", Multiselect = true,
                 CheckFileExists = true, AddExtension = false, RestoreDirectory = true };
+            string[] paths;
             dialog = true;
             try
             {
                 if (picker.ShowDialog(Main) != true) return;
-                if (picker.FileNames.Any(p => string.Equals(Path.GetExtension(p), ".mp4", StringComparison.OrdinalIgnoreCase)))
-                {
-                    if (picker.FileNames.Length != 1) Message(T("Choose one video on its own.", "请只选择一段视频。"));
-                    else
-                    {
-                        dialog = false;
-                        OpenClip(picker.FileName);
-                    }
-                    return;
-                }
-                if (picker.FileNames.Length > 12)
-                {
-                    Message(T("Choose at most 12 screenshots.", "最多可导入 12 张截图。"));
-                    return;
-                }
-                MouseBusy(() =>
-                {
-                    var frames = picker.FileNames.OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase)
-                        .Select((p, i) => Frame.Import(p, i)).ToArray();
-                    Replace(new Board(frames, frames.Length - 1, true), false);
-                });
-                Message(T("Loaded in filename order. The source files have not changed.",
-                    "截图按文件名排序，未更改原始文件。"));
+                paths = picker.FileNames;
             }
-            catch (Exception) { Message(T("Could not read the images. Use a PNG or JPEG up to 32 MiB and 32 MP.",
-                "无法读取图片，请使用不超过 32 MiB、3200 万像素的 PNG 或 JPEG。"), 10000); }
+            catch (Exception)
+            {
+                Message(T("Could not open the file picker. Try dragging a local file.",
+                    "无法打开文件选择器，请试着拖入本机文件。"));
+                return;
+            }
             finally { dialog = false; }
+            if (board != original || !CanImportMaterial) return;
+            IntakeFiles request;
+            IntakeIssue issue = IntakeFiles.Plan(paths, out request);
+            if (issue == IntakeIssue.None) StartIntake(request);
+            else IntakeError(issue);
         }
 
         private static void MouseBusy(Action work)
@@ -208,42 +197,7 @@ namespace CueReplay
             return bitmap;
         }
 
-        private void SaveCard()
-        {
-            if (dialog || board.Empty) return;
-            bool hasReply = Reader.Plain(answer.Text).Length > 0;
-            var preview = Card(false);
-            var panel = new DialogBody();
-            var check = Dialog(T("Check the card before saving", "保存前请检查图片"), panel, 795);
-            var cardImage = new Image { Source = preview, MaxHeight = 430, Margin = new Thickness(0,6,0,8), Stretch = Stretch.Uniform };
-            RenderOptions.SetBitmapScalingMode(cardImage, BitmapScalingMode.HighQuality);
-            panel.Children.Add(cardImage);
-            if (hasReply)
-            {
-                var include = Toggle(T("Show my reply instead of the question", "在图中附上回答，替换原问题"), false);
-                include.Click += delegate
-                {
-                    preview = Card(include.IsChecked == true);
-                    cardImage.Source = preview;
-                };
-                panel.Children.Add(include);
-            }
-            panel.Children.Add(Body(T("The PNG contains only this preview. Check the text and every frame for private details.",
-                "PNG 只包含当前预览内容。请检查文字和每一帧有没有隐私信息。")));
-            var row = panel.Actions;
-            row.Children.Add(Cancel(check));
-            row.Children.Add(UI.Button(T("Save PNG…", "保存 PNG…"), "Primary", () => check.DialogResult = true));
-            if (!Modal(check)) return;
-            var original = board;
-            dialog = true;
-            try
-            {
-                if (PngFile.Save(Main, preview, () => !done && board == original))
-                    Message(T("Saved the review card.", "已保存复盘图片。"));
-            }
-            catch (Exception) { Message(T("Could not save the PNG. Choose a writable folder.", "PNG 保存失败，请换一个可写目录。")); }
-            finally { dialog = false; }
-        }
+
     }
 
     internal static class PngFile
@@ -251,18 +205,50 @@ namespace CueReplay
         internal static bool Save(Window owner, BitmapSource preview, Func<bool> current)
         {
             var picker = new SaveFileDialog { Filter = "PNG|*.png", FileName = "CueReplay-" +
-                DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png", OverwritePrompt = true, RestoreDirectory = true };
+                DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".png", OverwritePrompt = false, RestoreDirectory = true };
             if (picker.ShowDialog(owner) != true || !current()) return false;
             if (!string.Equals(Path.GetExtension(picker.FileName), ".png", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException();
-            using (var buffer = new MemoryStream())
-            {
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(preview));
-                encoder.Save(buffer);
-                File.WriteAllBytes(picker.FileName, buffer.ToArray());
-            }
+            byte[] bytes = MarkupWindow.Encode(preview);
+            if (!current()) return false;
+            WriteNew(picker.FileName, bytes);
             return true;
+        }
+
+        internal sealed class NameTaken : IOException { }
+
+        internal static void WriteNew(string path, byte[] bytes)
+        {
+            // Sources intentionally have no recorded paths. Never overwrite an
+            // existing file, including one chosen earlier as a source image.
+            if (File.Exists(path)) throw new NameTaken();
+            var temp = Path.Combine(Path.GetDirectoryName(path),".cuereplay-"+Guid.NewGuid().ToString("N")+".tmp");
+            bool ours = false;
+            try
+            {
+                using (var file = new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {
+                    ours = true;
+                    file.Write(bytes,0,bytes.Length);
+                    file.Flush(true);
+                }
+                File.Move(temp,path);
+                ours = false;
+            }
+            catch (IOException)
+            {
+                if (File.Exists(path)) throw new NameTaken();
+                throw;
+            }
+            finally
+            {
+                if (ours)
+                {
+                    try { File.Delete(temp); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
         }
     }
 }

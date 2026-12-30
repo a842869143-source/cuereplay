@@ -18,6 +18,13 @@ namespace CueReplay
         private readonly Border header, chip, focusRing;
         private bool current;
         private Point? start;
+        internal bool Drawing { get { return start.HasValue; } }
+        internal void CancelDrawing()
+        {
+            start = null;
+            if (photo.IsMouseCaptured) photo.ReleaseMouseCapture();
+            drag.Visibility = Visibility.Collapsed;
+        }
         private Rect area;
         private readonly int index;
         private bool masking;
@@ -152,8 +159,7 @@ namespace CueReplay
             }
             else
             {
-                start = pos;
-                photo.CaptureMouse();
+                if (photo.CaptureMouse()) start = pos;
             }
             e.Handled = true;
         }

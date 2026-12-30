@@ -45,8 +45,8 @@ namespace CueReplay
             root.UpdateLayout();
             if (target == Main && !focus && !board.Empty)
             {
-                foreach (var button in new[]{ Btn("Compare"), Btn("Extract"), Btn("Edit"), Btn("Focus"), Btn("Card"), Btn("Undo"),
-                    Btn("Alternative"), Btn("FindArea"), Btn("Read"), Btn("Ask"), modes[0], modes[1], modes[2], modes[3] })
+                foreach (var button in new[]{ Btn("Commands"),Btn("Record"),Btn("Import"),Btn("Paste"),Btn("Compare"), Btn("Extract"), Btn("Edit"), Btn("Focus"), Btn("Card"), Btn("Undo"),
+                    Btn("Alternative"), Btn("NewBox"), Btn("FindArea"), Btn("Read"), Btn("Ask"), modes[0], modes[1], modes[2], modes[3] })
                 {
                     if (button.Visibility != Visibility.Visible) continue;
                     var label = (ContentPresenter)button.Template.FindName("Label",button);
@@ -107,9 +107,15 @@ namespace CueReplay
                 using (var inspector = CreateInspector(false))
                 {
                     Snapshot(inspector.Box, "build/screens/compare-" + lang + ".png", 1080, 712, 1);
+                    inspector.Surface.SetDifference();
+                    Snapshot(inspector.Box, "build/screens/diff-" + lang + ".png", 1080, 712, 1);
+                    Snapshot(inspector.Box, "build/screens/diff-small-" + lang + ".png", 758, 466, 1);
+                    inspector.Export = (image,window) => {
+                        var review = new MarkupWindow(prefs,image,() => true);
+                        Snapshot(review.Box,"build/screens/pair-export-"+lang+".png",1030,684,1);
+                        review.Box.Close();
+                    };
                     ClickOn((Button)inspector.Box.FindName("Export"));
-                    Snapshot(inspector.Box, "build/screens/pair-export-" + lang + ".png", 1080, 712, 1);
-                    ClickOn((Button)inspector.Box.FindName("Cancel"));
                     inspector.Surface.SetBlend(true);
                     Snapshot(inspector.Box, "build/screens/blend-" + lang + ".png", 758, 466, 1);
                 }
@@ -130,7 +136,9 @@ namespace CueReplay
                 Snapshot(Bar, "build/screens/bar-" + lang + ".png", 498, (int)Math.Ceiling(bar.DesiredSize.Height), 1.5);
                 RenderDialog("settings-" + lang, ShowSettings);
                 RenderDialog("guide-" + lang, ShowGuide);
-                RenderDialog("export-" + lang, SaveCard);
+                RenderActions(lang);
+                RenderMarkup(lang);
+                RenderPlayback(lang);
                 Brush dark = UI.Brush("Paper");
                 SetTheme(true);
                 using (var inspector = CreateInspector(false))
@@ -140,6 +148,8 @@ namespace CueReplay
                     Snapshot(inspector.Box, "build/screens/zoom-light-" + lang + ".png", 760, 466, 1.5);
                 }
                 Snapshot(Main, "build/screens/board-light-" + lang + ".png", 1140, 666, 1);
+                RenderMarkup("light-" + lang);
+                RenderPlayback("light-" + lang);
                 bool light = Find<Grid>("Root").Background == UI.Brush("Paper") && UI.Brush("Paper") != dark;
                 SetTheme(false);
                 Checks.Is(light && UI.Brush("Paper") == dark && answer.Text == Cue(zh),

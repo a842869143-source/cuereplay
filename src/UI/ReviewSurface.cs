@@ -19,8 +19,13 @@ namespace CueReplay
         internal event Action<Rect> Selected;
 
         private BitmapSource first, second;
+        private DifferenceMap map;
+        private enum ViewMode { Split, Blend, Difference }
+        private ViewMode effect;
+        internal Rect[] Masks = new Rect[0];
         private string firstLabel, secondLabel;
         private bool panning;
+        private MouseButton dragButton;
         private Point? down;
         private Point center = new Point(.5, .5), originalCenter;
         private readonly Brush amber = UI.Brush("Amber"), dark = UI.Brush("Stage");
@@ -31,7 +36,14 @@ namespace CueReplay
         private readonly Geometry arrows = Geometry.Parse("M-4,-5 L-9,0 L-4,5 M4,-5 L9,0 L4,5");
         internal double Fraction { get; private set; }
         internal int Zoom { get; private set; }
-        internal bool Blend { get; private set; }
+        internal bool Blend { get { return effect == ViewMode.Blend; } }
+        internal bool Difference { get { return !Reading && effect == ViewMode.Difference; } }
+        internal int Threshold { get; private set; }
+        internal bool HasChanges { get { return Difference && map.HasChanges(Threshold); } }
+        internal bool DifferentShape
+        {
+            get { return !Reading && first.PixelWidth * second.PixelHeight != first.PixelHeight * second.PixelWidth; }
+        }
         internal Rect Selection { get; private set; }
         private bool Reading { get { return second == null; } }
 
@@ -42,6 +54,7 @@ namespace CueReplay
             ClipToBounds = true;
             Zoom = 1;
             Fraction = .5;
+            Threshold = DifferenceMap.DefaultThreshold;
             Selection = Rect.Empty;
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
             SizeChanged += delegate { StopDrag(); };
@@ -55,6 +68,7 @@ namespace CueReplay
             StopDrag();
             first = a;
             second = b;
+            map = null;
             firstLabel = labelA;
             secondLabel = labelB;
             Selection = Rect.Empty;
@@ -66,6 +80,7 @@ namespace CueReplay
         {
             Zoom = 1;
             center = new Point(.5, .5);
+            Threshold = DifferenceMap.DefaultThreshold;
             Position(.5);
         }
 
@@ -75,13 +90,30 @@ namespace CueReplay
             Fraction = Clamp(value, 0, 1);
             Update();
             var peer = UIElementAutomationPeer.FromElement(this);
-            if (peer != null && !Reading && Fraction != last)
+            if (peer != null && !Reading && !Difference && Fraction != last)
                 peer.RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, last*100, Fraction*100);
         }
 
         internal void SetBlend(bool blend)
         {
-            Blend = blend;
+            SetEffect(blend ? ViewMode.Blend : ViewMode.Split);
+        }
+
+        internal void SetDifference() { SetEffect(ViewMode.Difference); }
+
+        private void SetEffect(ViewMode value)
+        {
+            if (Reading || effect == value) return;
+            StopDrag();
+            effect = value;
+            Update();
+        }
+
+        internal void SetThreshold(int value)
+        {
+            int next = Math.Max(0, Math.Min(value, 100));
+            if (Threshold == next) return;
+            Threshold = next;
             Update();
         }
 
@@ -93,13 +125,16 @@ namespace CueReplay
 
         private void Update()
         {
+            if (Difference && map == null) map = new DifferenceMap(first, second, Masks);
+            UpdateCursor();
             InvalidateVisual();
             if (Changed != null) Changed();
         }
 
         private void UpdateCursor()
         {
-            Cursor = down.HasValue && panning ? Cursors.ScrollAll : Reading ? Cursors.Cross : Cursors.SizeWE;
+            Cursor = down.HasValue && panning ? Cursors.ScrollAll : Reading ? Cursors.Cross :
+                Difference ? (Zoom == 1 ? Cursors.Arrow : Cursors.Hand) : Cursors.SizeWE;
         }
 
         private static double Clamp(double value, double low, double high)
@@ -167,8 +202,10 @@ namespace CueReplay
             if (!View.Contains(point) || down.HasValue) return;
             if (e.ChangedButton != MouseButton.Left && (e.ChangedButton != MouseButton.Right || Zoom == 1)) return;
             Focus();
+            if (Difference && Zoom == 1) { e.Handled = true; return; }
             if (!CaptureMouse()) return;
-            panning = e.ChangedButton == MouseButton.Right;
+            panning = Difference || e.ChangedButton == MouseButton.Right;
+            dragButton = e.ChangedButton;
             originalCenter = center;
             down = point;
             UpdateCursor();
@@ -206,7 +243,7 @@ namespace CueReplay
 
         protected override void OnMouseUp(MouseButtonEventArgs e)
         {
-            if (!down.HasValue || e.ChangedButton != (panning ? MouseButton.Right : MouseButton.Left)) return;
+            if (!down.HasValue || e.ChangedButton != dragButton) return;
             DragTo(e.GetPosition(this));
             bool submit = !panning && Reading;
             StopDrag();
@@ -230,6 +267,8 @@ namespace CueReplay
             else if (key == Key.Subtract || key == Key.OemMinus) Magnify(Zoom/2);
             else if (key == Key.D0 || key == Key.NumPad0) Reset();
             else if (Reading) return false;
+            else if (Difference && (key == Key.Left || key == Key.Right)) SetThreshold(Threshold + (key == Key.Left ? -1 : 1));
+            else if (Difference && (key == Key.Home || key == Key.End)) SetThreshold(key == Key.Home ? 0 : 100);
             else if (key == Key.Left || key == Key.Right) Position(Fraction + (key == Key.Left ? -.01 : .01));
             else if (key == Key.Home || key == Key.End) Position(key == Key.Home ? 0 : 1);
             else return false;
@@ -249,17 +288,23 @@ namespace CueReplay
             var outline = new RectangleGeometry(view, 9, 9);
             dc.PushClip(outline);
             dc.DrawRectangle(dark, null, view);
-            if (!Reading)
+            if (Difference)
+            {
+                dc.DrawImage(map.At(Threshold), image);
+                if (interactive && view.Height > 90 && view.Width > 265)
+                {
+                    Badge(dc, view, firstLabel, false);
+                    Badge(dc, view, secondLabel, true);
+                }
+            }
+            else if (!Reading)
             {
                 var target = Redaction.ContentRect(image.Width, image.Height, second.PixelWidth, second.PixelHeight);
                 target.Offset(image.Left, image.Top);
                 dc.DrawImage(second, target);
                 if (Blend) dc.PushOpacity(Fraction);
                 else dc.PushClip(new RectangleGeometry(new Rect(view.Left, view.Top, x-view.Left, view.Height)));
-            }
-            dc.DrawImage(first, image);
-            if (!Reading)
-            {
+                dc.DrawImage(first, image);
                 dc.Pop();
                 if (!Blend)
                 {
@@ -279,7 +324,11 @@ namespace CueReplay
                     if (Blend ? Fraction < 1 : view.Right-x > 136) Badge(dc, view, secondLabel, true);
                 }
             }
-            else if (!Selection.IsEmpty && Selection.Width > 0 && Selection.Height > 0)
+            else dc.DrawImage(first, image);
+            // If the user pans away, an off-screen OCR box must not dim the whole view.
+            var visible = new Rect(center.X - .5 / Zoom, center.Y - .5 / Zoom, 1.0 / Zoom, 1.0 / Zoom);
+            if (Reading && !Selection.IsEmpty && Selection.Width > 0 && Selection.Height > 0 &&
+                visible.IntersectsWith(Selection))
             {
                 var rect = new Rect(image.Left + Selection.X*image.Width, image.Top + Selection.Y*image.Height,
                                     Selection.Width*image.Width, Selection.Height*image.Height);
@@ -317,8 +366,8 @@ namespace CueReplay
                 dc.DrawImage(UI.Logo(), new Rect(24,height-51,30,30));
                 var title = Caption("CueReplay", 22);
                 dc.DrawText(title, new Point(66, height - 36 - title.Height/2));
-                var info = Caption(mode + "  ·  " + firstLabel[0] + " " + (int)Math.Round(Fraction*100) +
-                    "%  ·  " + Zoom + "×", 21);
+                string setting = Difference ? " " + Threshold : "  ·  " + firstLabel[0] + " " + (int)Math.Round(Fraction*100);
+                var info = Caption(mode + setting + "%  ·  " + Zoom + "×", 21);
                 dc.DrawText(info, new Point(width - 26 - info.Width, height - 36 - info.Height/2));
             }
             var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
@@ -345,11 +394,11 @@ namespace CueReplay
             protected override string GetClassNameCore() { return "ReviewSurface"; }
             protected override AutomationControlType GetAutomationControlTypeCore()
             {
-                return surface.Reading ? AutomationControlType.Image : AutomationControlType.Slider;
+                return IsReadOnly ? AutomationControlType.Image : AutomationControlType.Slider;
             }
             public override object GetPattern(PatternInterface pattern)
             {
-                if (!surface.Reading && pattern == PatternInterface.RangeValue) return this;
+                if (!IsReadOnly && pattern == PatternInterface.RangeValue) return this;
                 return base.GetPattern(pattern);
             }
             public double Value { get { return surface.Fraction*100; } }
@@ -357,7 +406,8 @@ namespace CueReplay
             public double Maximum { get { return 100; } }
             public double SmallChange { get { return 1; } }
             public double LargeChange { get { return 10; } }
-            public bool IsReadOnly { get { return surface.Reading; } }
+            // Difference has its own accessible slider. The image is no longer the wipe control.
+            public bool IsReadOnly { get { return surface.Reading || surface.Difference; } }
             public void SetValue(double value)
             {
                 if (!surface.IsEnabled) throw new ElementNotEnabledException();

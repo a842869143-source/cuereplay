@@ -50,6 +50,14 @@ namespace CueReplay
                 ?? Voices.FirstOrDefault();
         }
 
+        // A settings preview never uses the user's reply or the clipboard.
+        public string PreviewLine(string name, bool chinese)
+        {
+            var selected = Choose(name, chinese ? "中文" : "English");
+            if (selected != null) chinese = selected.Culture.TwoLetterISOLanguageName == "zh";
+            return chinese ? "门环变黄时，往左靠。" : "Move left when the gate turns amber.";
+        }
+
         private void Prepare(string voice, string text, int rate)
         {
             var wanted = Choose(voice, text);
@@ -87,9 +95,9 @@ namespace CueReplay
         }
 
 #if CUEREPLAY_TEST
-        public byte[] Wave(string text, string voice)
+        public byte[] Wave(string text, string voice, int rate=0)
         {
-            Prepare(voice, text, 0);
+            Prepare(voice, text, rate);
             using (var stream = new MemoryStream())
             {
                 synth.SetOutputToWaveStream(stream);

@@ -99,6 +99,8 @@ namespace CueReplay
             Find<Grid>("Root").SizeChanged += delegate { SizeStudio(); };
             Main.PreviewKeyDown += EditorKey;
             SetupReplay();
+            InitializeIntake();
+            SetupActions();
             Demo();
             Language();
         }
@@ -139,10 +141,18 @@ namespace CueReplay
             if (e.Mode == PowerModes.Suspend) Main.Dispatcher.BeginInvoke(new Action(Lock));
         }
 
+        private bool closingSession;
+
         private void Lock()
         {
             if (done) return;
-            if (activeDialog != null) activeDialog.Close();
+            closingSession = true;
+            try
+            {
+                if (nestedExport != null) nestedExport.Close();
+                if (activeDialog != null) activeDialog.Close();
+            }
+            finally { closingSession = false; }
             StopCapture();
             StopVoice();
             HideBar();
@@ -231,7 +241,7 @@ namespace CueReplay
             Btn("Language").Content = T("中文", "English");
             ThemeLabel();
             Glyph.Icon(Btn("Settings"), "settings", T("Settings", "设置"));
-            Glyph.Icon(Btn("Guide"), "help", T("How to ask  ·  F1", "使用方法  ·  F1"));
+            Glyph.Icon(Btn("Guide"), "help", T("Using CueReplay  ·  F1", "使用方法  ·  F1"));
             Glyph.Set(Btn("Timer"), "clock");
             Glyph.Set(Btn("Ask"), "copy");
             Glyph.Set(Btn("Pin"), "pin");
@@ -239,7 +249,13 @@ namespace CueReplay
             Glyph.Set(Btn("Bar"), "bar");
             Glyph.Set(Btn("OpenBar"), "bar");
             Glyph.Set(Btn("Import"), "folder");
-            Glyph.Set(Btn("Card"), "export");
+            Glyph.Set(Btn("Card"), "annotate");
+            Glyph.Set(Btn("Paste"), "paste");
+            Glyph.Set(Btn("Commands"), "search");
+            Label("CommandText").Text = T("Find an action", "查找操作");
+            Btn("Commands").ToolTip = T("Find an action   Ctrl+K", "查找操作   Ctrl+K");
+            AutomationProperties.SetName(Btn("Commands"), Label("CommandText").Text);
+            AutomationProperties.SetAcceleratorKey(Btn("Commands"),"Ctrl+K");
             Glyph.Set(Btn("Focus"), "expand");
             Glyph.Set(Btn("Return"), "back");
             Glyph.Set(Btn("Edit"), "mask");
@@ -287,6 +303,13 @@ namespace CueReplay
 
         private void EditorKey(object sender, KeyEventArgs e)
         {
+            if (e.IsRepeat && (e.Key == Key.Escape || e.Key == Key.F1)) { e.Handled=true; return; }
+            if (shots.Any(s => s.Drawing))
+            {
+                if (e.Key == Key.Escape) foreach (var shot in shots) shot.CancelDrawing();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.F1) { e.Handled = true; ShowGuide(); return; }
             if (e.Key == Key.Escape && (focus || masking || finding || expanded >= 0))
             {

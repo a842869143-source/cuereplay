@@ -12,6 +12,7 @@ namespace CueReplay
     {
         private readonly List<Rect> masks = new List<Rect>();
         public int Count { get { return masks.Count; } }
+        internal Rect[] Areas { get { return masks.ToArray(); } }
         public const int Limit = 24;
         public void Reset() { masks.Clear(); }
         public void Undo() { if (masks.Count != 0) masks.RemoveAt(masks.Count - 1); }
@@ -58,12 +59,12 @@ namespace CueReplay
 
         // Use the same covered pixels as preview. Sample the marked area at the
         // original aspect ratio, even when the source was resized during capture.
-        public byte[] Signature(Frame frame, Rect region)
+        public byte[] Signature(Frame frame, Rect region, int widthLimit=640)
         {
             region.Intersect(new Rect(0, 0, 1, 1));
             if (region.IsEmpty || region.Width <= 0 || region.Height <= 0)
                 throw new ArgumentOutOfRangeException("region");
-            var pixels = new FormatConvertedBitmap(Render(frame, 640), PixelFormats.Bgr32, null, 0);
+            var pixels = new FormatConvertedBitmap(Render(frame, widthLimit), PixelFormats.Bgr32, null, 0);
             int w = pixels.PixelWidth, h = pixels.PixelHeight;
             int left = Math.Min(w-1, (int)(region.X * w));
             int top = Math.Min(h-1, (int)(region.Y * h));

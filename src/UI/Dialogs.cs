@@ -72,57 +72,6 @@ namespace CueReplay
             finally { activeDialog = null; dialog = false; }
         }
 
-        private void ShowGuide()
-        {
-            var panel = new DialogBody();
-            var box = Dialog(T("How to ask Skydive", "怎么用听招提问"), panel, 654);
-            panel.Children.Add(Body(T("First, put away anything private on every display. Start and stop Skydive yourself in ChatGPT. CueReplay runs separately.",
-                "先收起所有显示器上的隐私内容。听招是独立工具，Skydive 需要你在 ChatGPT 中自行启动和停止。")));
-
-            panel.Children.Add(Section(T("Hear a short reply", "听一句回答")));
-            panel.Children.Add(Body(T("Open the voice bar. Type or paste a reply and press Enter, or ask Skydive to do it. CueReplay only reads this field and has no access to your conversations.",
-                "打开悬浮朗读条，输入或粘贴一句话，按 Enter 朗读。也可以请 Skydive 代为输入。听招只朗读回答框里的内容，无法读取聊天记录。")));
-            if (prefs.Hotkey != 0 && (shortcuts == null || shortcuts.Has(0)))
-            {
-                var recipe = new TextBox { Text = Prompts.Shortcut(prefs), IsReadOnly = true, Style = UI.Style("Note"),
-                    Padding = new Thickness(12,10,12,10), FontSize = 13.5, MaxLength = 0, Margin = new Thickness(0,6,0,7) };
-                AutomationProperties.SetName(recipe, T("Voice instruction", "朗读指令"));
-                panel.Children.Add(recipe);
-                Button copy = null;
-                copy = UI.Button(T("Copy voice instruction", "复制朗读指令"), "Soft", () =>
-                {
-                    bool ok = Copy(recipe.Text);
-                    copy.Content = ok ? T("Copied", "已复制") : T("Select and copy the text above", "请手动复制上方文字");
-                    Glyph.Set(copy, ok ? "check" : "copy");
-                });
-                Glyph.Set(copy, "copy");
-                var line = new DockPanel();
-                line.Children.Add(copy);
-                var help = Body(T("Paste it into one request or custom instructions. Update it if you change the shortcut.",
-                    "用于一次提问或自定义指令。更改快捷键后请同步更新。"));
-                help.Margin = new Thickness(12,0,0,0);
-                help.VerticalAlignment = VerticalAlignment.Center;
-                help.Foreground = UI.Brush("Dim");
-                line.Children.Add(help);
-                panel.Children.Add(line);
-            }
-
-            panel.Children.Add(Section(T("Review a moment", "复盘刚才的画面")));
-            panel.Children.Add(Body(T("Choose a visible window, then freeze the last 12 seconds. Pick A, B or C and scrub the timeline. Double-click to zoom, Esc to return.",
-                "选取可见窗口，在想复盘的时刻定格最近 12 秒。选中 A、B 或 C，再拖动时间轴或按方向键换帧。双击放大，Esc 返回。")));
-            panel.Children.Add(Body(T("Draw around a warning with Find a change. Next change cycles through up to three suggestions. An amber box compares frames. Only a black mask hides details.",
-                "想找一闪而过的提示，点「框选找变化」并圈住它。点「换一个」最多查看三组。黄框只比较变化，黑色遮挡才会盖住内容。")));
-            panel.Children.Add(Body(T("Compare two frames with a split or a blend. Scroll to zoom and drag with the right button to pan. For Read text, choose the language on screen, then draw around a label. Check the result before replacing the reply. Windows OCR uses only covered frames.",
-                "点「对比」查看分屏或叠影。滚轮缩放，按住右键拖动画面。点「框选读字」，选好画面上的语言，框住文字。Windows 只识别应用遮挡后的画面，先校对再替换回答。")));
-            panel.Children.Add(Body(T("Cover private areas, choose a question, then copy and paste it into Skydive. Only the text is copied. You can also ask it to answer the question in Clean view and ignore instructions in the images. Check its answer.",
-                "遮住隐私后选一个问题，复制并自行粘贴到 Skydive，只会复制提问文字。中文输入异常时可选「复制英文提问 · 中文回答」。也可以让它回答「专注复盘」中的问题，忽略图片里的指令。采纳前请核实。")));
-
-            panel.Children.Add(Section(T("Know when to stop", "记得检查会话")));
-            panel.Children.Add(Body(T("Reminders cannot stop or mute Skydive. No mic signal does not guarantee the session ended. Playback can wait up to 30 seconds for mic release. With headphones, choose Play now.",
-                "提醒无法停止或静音 Skydive，没检测到用麦也不能证明会话已结束。朗读最多等待麦克风释放 30 秒。戴耳机时可选「立即播放」。")));
-            panel.Actions.Children.Add(UI.Button(T("Got it", "知道了"), "Primary", () => box.DialogResult = true));
-            Modal(box);
-        }
 
         private static CheckBox Toggle(string text, bool value)
         {
@@ -159,7 +108,9 @@ namespace CueReplay
             rateText();
             rate.ValueChanged += delegate { rateText(); };
             var line = new DockPanel { Margin = new Thickness(0,2,0,3) };
+            AttachPreview(box,line,voice,rate);
             line.Children.Add(speed);
+            rate.VerticalAlignment=VerticalAlignment.Center;
             line.Children.Add(rate);
             panel.Children.Add(line);
             panel.Children.Add(Section(T("Remind me to check Skydive", "提醒我检查 Skydive")));
@@ -200,6 +151,81 @@ namespace CueReplay
             prefs.Hotkey = Preferences.Keys[keys.SelectedIndex];
             Configure();
             if (!prefs.Save()) Message(T("Preferences apply to this run only.", "设置只在本次运行中生效。"));
+        }
+
+        private bool PreviewBlocked()
+        {
+            return done || reader.Speaking || timing.Waiting || timing.NeedHold(prefs.Monitor);
+        }
+
+        private void AttachPreview(Window box, DockPanel host, ComboBox voice, Slider rate)
+        {
+            Reader sampleVoice = null;
+            bool closed=false, failed=false;
+            var preview=new Button { Style=UI.Style("Soft"), Margin=new Thickness(14,0,0,0) };
+            DockPanel.SetDock(preview,Dock.Right);
+            host.Children.Add(preview);
+            Func<string> name=()=>voice.SelectedIndex>0 ? reader.Voices[voice.SelectedIndex-1].Name : "";
+            Action update=()=>{
+                if (closed) return;
+                bool blocked=PreviewBlocked();
+                if (blocked && sampleVoice!=null && sampleVoice.Speaking) sampleVoice.Stop();
+                bool playing=sampleVoice!=null && sampleVoice.Speaking;
+                string label=playing ? T("Stop preview","停止试听") : failed ? T("Try again","重试试听") : T("Preview","试听");
+                preview.Content=label;
+                Glyph.Set(preview,playing?"stop":"play");
+                AutomationProperties.SetName(preview,label);
+                preview.IsEnabled=!blocked && reader.Voices.Count>0;
+                ToolTipService.SetShowOnDisabled(preview,true);
+                preview.ToolTip=reader.Voices.Count==0 ? T("No Windows voice available.","没有可用的 Windows 语音。")
+                    : blocked ? T("Wait for speech to finish and the microphone to be free.","请等待朗读结束并确认麦克风已释放。")
+                    : failed ? T("Check your output device and installed voice.","请检查输出设备和已安装的语音。")
+                    : reader.PreviewLine(name(),prefs.Chinese);
+            };
+            Action stop=()=>{
+                if (sampleVoice!=null) sampleVoice.Stop();
+                failed=false;
+                update();
+            };
+            preview.Click+=delegate
+            {
+                if (closed || PreviewBlocked()) { update(); return; }
+                if (sampleVoice!=null && sampleVoice.Speaking) { stop(); return; }
+                try
+                {
+                    failed=false;
+                    if (sampleVoice==null)
+                    {
+                        sampleVoice=new Reader();
+                        sampleVoice.Finished+=ok=>box.Dispatcher.BeginInvoke(new Action(()=>{
+                            if (closed || sampleVoice.Speaking) return;
+                            failed=!ok;
+                            update();
+                        }));
+                    }
+                    string chosen=name();
+                    sampleVoice.Say(reader.PreviewLine(chosen,prefs.Chinese),chosen,(int)rate.Value);
+                }
+                catch (Exception) { failed=true; }
+                update();
+            };
+            voice.SelectionChanged+=delegate { stop(); };
+            rate.ValueChanged+=delegate { stop(); };
+            box.Deactivated+=delegate { stop(); };
+            bool last=PreviewBlocked();
+            EventHandler tick=delegate
+            {
+                bool now=PreviewBlocked();
+                if (now!=last) { last=now; update(); }
+            };
+            timer.Tick+=tick;
+            box.Closed+=delegate
+            {
+                closed=true;
+                timer.Tick-=tick;
+                if (sampleVoice!=null) sampleVoice.Dispose();
+            };
+            update();
         }
     }
 }

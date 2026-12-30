@@ -64,9 +64,12 @@ namespace CueReplay
                 }
                 TestTiming();
                 TestImages();
+                IntakeChecks.Run();
                 TestText();
                 var studio = new Studio(new Preferences { Chinese = false });
                 app.MainWindow = studio.Main;
+                studio.CheckMarkingAndActions();
+                studio.CheckPlayback();
                 if (args.Contains("--render")) studio.Layout();
                 studio.Verify();
                 studio.Main.Close();
@@ -187,6 +190,13 @@ namespace CueReplay
                 new byte[1008], Enumerable.Repeat((byte)90,1008).ToArray(), new byte[1008]};
             var options = Board.Alternatives(events);
             Is(options.Length==2 && options[0][1]==1 && options[1][1]==3, "find another alert at the same location");
+            var ramp = Enumerable.Range(0, 16).Select(x => Enumerable.Repeat((byte)(8*x),1008).ToArray()).ToArray();
+            Is(Board.Alternatives(ramp).SelectMany(x => x).SequenceEqual(Board.Alternatives(ramp, false).SelectMany(x => x)),
+               "steady fade does not invent a brief change");
+            ramp[11] = Enumerable.Repeat((byte)230,1008).ToArray();
+            var cues = Board.Alternatives(ramp);
+            Is(cues[0].SequenceEqual(Board.PickSignatures(ramp)) && cues.Any(x => x.Contains(11)) && cues.Length <= 3,
+               "transient selection keeps first choice and three-set limit");
             Is(b.Picks[0]==0 && b.Picks[2]==47 && Math.Abs(b.Picks[1]-24)<=1, "time prior for identical frames");
             b.Move(80); Is(b.Picks[1]==46, "middle cannot cross end");
             b.Move(-3); Is(b.Picks[1]==1, "middle cannot cross beginning");
@@ -275,16 +285,22 @@ namespace CueReplay
         {
             Checks.Is(sample && board.Picks.SequenceEqual(new[]{0,7,12}), "original practice scene");
             VerifyInspector();
+            timing.Observe(Mic.Active,Now,60);
+            Checks.Is(!prefs.Monitor || PreviewBlocked(),"active microphone prevents settings voice preview");
+            timing.Observe(Mic.NotRunning,Now,60);
+            Checks.Is(!prefs.Monitor || PreviewBlocked(),"one negative sample does not enable voice preview");
+            timing.Observe(Mic.NotRunning,Now+500,60);
+            Checks.Is(!PreviewBlocked(),"preview available once the mic is free");
             Select(1); Step(1); Checks.Is(board.Picks[1]==8, "keyboard step");
             ToggleArea();
             UseBox(new Rect(.25,.25,.30,.32));
-            Checks.Is(!region.IsEmpty && savedPicks != null && !finding && !masking && board.Picks[2]==12,
+            Checks.Is(!region.IsEmpty && CanRestorePicks && !finding && !masking && board.Picks[2]==12,
                 "search a region within a frozen board");
             int prev = board.Picks[1];
             NextArea();
             Checks.Is(board.Picks[1] != prev && optionIndex==1 && options.Length<=3, "cycle compact regional alternatives");
             ToggleArea();
-            Checks.Is(region.IsEmpty && savedPicks == null && options==null && board.Picks[1]==8, "region search undo restores hand-picked frames");
+            Checks.Is(region.IsEmpty && !CanRestorePicks && options==null && board.Picks[1]==8, "region search undo restores hand-picked frames");
             ToggleArea(); ReturnToEdit();
             Checks.Is(!finding && !masking, "escape cancels pending area selection");
             cover.Add(new Rect(.02,.02,.2,.12));

@@ -16,7 +16,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <Border Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="20,12">
+      <Border Background="{DynamicResource Chrome}" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Padding="20,11">
         <Grid>
           <Border Style="{StaticResource Group}" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal">
@@ -29,13 +29,14 @@
           </Border>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
             <Button Name="Export" Style="{DynamicResource Control}" Margin="0,0,7,0" Padding="10,5"/>
+            <Button Name="Copy" Style="{DynamicResource Control}" Margin="0,0,7,0" Padding="10,5" Visibility="Collapsed"/>
             <Button Name="Back" Style="{DynamicResource Plain}"/>
           </StackPanel>
         </Grid>
       </Border>
 
       <Grid Grid.Row="1" Name="CanvasHost" Margin="20,14,20,0"/>
-      <DockPanel Grid.Row="2" Margin="20,11,20,12">
+      <DockPanel Name="Controls" Grid.Row="2" Margin="20,11,20,12">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Name="Marked" Style="{DynamicResource Active}" Margin="0,0,7,0"/>
           <TextBlock Name="ZoomLabel" Style="{DynamicResource Caption}" Margin="8,0,7,0"/>
@@ -48,10 +49,19 @@
           <StackPanel Orientation="Horizontal">
             <Button Name="Split" Style="{DynamicResource Plain}"/>
             <Button Name="Blend" Style="{DynamicResource Plain}"/>
+            <Button Name="Difference" Style="{DynamicResource Plain}"/>
           </StackPanel>
         </Border>
         <TextBlock DockPanel.Dock="Left" Name="Amount" Foreground="{DynamicResource Accent}" FontFamily="{DynamicResource Numbers}"
                    FontSize="13" VerticalAlignment="Center" Margin="14,0,0,0"/>
+        <Grid DockPanel.Dock="Left" Name="ThresholdPanel" Width="156" VerticalAlignment="Center" Margin="18,0,0,0" Visibility="Collapsed">
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+          <TextBlock Name="ThresholdLabel" FontSize="13" Foreground="{DynamicResource Muted}" Margin="1,0,0,0"/>
+          <TextBlock Name="ThresholdValue" FontSize="13" HorizontalAlignment="Right" FontWeight="SemiBold" Margin="0,0,1,0"
+                     FontFamily="{DynamicResource Numbers}" Foreground="{DynamicResource Accent}"/>
+          <Slider Name="Threshold" Grid.Row="1" Height="22" Minimum="0" Maximum="100" TickFrequency="1"
+                  IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" />
+        </Grid>
         <TextBlock Name="Tip" Style="{DynamicResource Caption}" Margin="16,0,10,0"/>
       </DockPanel>
 
@@ -71,7 +81,7 @@
           </StackPanel>
           <Grid Grid.Row="1" Grid.Column="1" Margin="16,0,12,0">
             <TextBox Name="Result" Style="{DynamicResource Note}" MaxLength="0" AcceptsReturn="True"
-                     VerticalContentAlignment="Top" FontSize="16" Padding="12,8" Height="76"/>
+                     IsInactiveSelectionHighlightEnabled="True" VerticalContentAlignment="Top" FontSize="16" Padding="12,8" Height="76"/>
             <TextBlock Name="Placeholder" Margin="13,9" TextWrapping="Wrap" FontSize="14"
                        Foreground="{DynamicResource Dim}" IsHitTestVisible="False"/>
           </Grid>
@@ -82,17 +92,5 @@
         </Grid>
       </Border>
     </Grid>
-    <DockPanel Name="Preview" Visibility="Collapsed">
-      <TextBlock DockPanel.Dock="Top" Name="PreviewTitle" Style="{DynamicResource Title}" Margin="22,16,22,8"/>
-      <Border DockPanel.Dock="Bottom" Padding="20,13" Background="{DynamicResource Chrome}"
-              BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0">
-        <DockPanel>
-          <Button Name="Save" DockPanel.Dock="Right" Style="{DynamicResource Primary}"/>
-          <Button Name="Cancel" DockPanel.Dock="Right" Style="{DynamicResource Plain}" Margin="12,0"/>
-          <TextBlock Name="PreviewHint" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-        </DockPanel>
-      </Border>
-      <Image Name="Output" Margin="20,6,20,14" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-    </DockPanel>
   </Grid>
 </Window>

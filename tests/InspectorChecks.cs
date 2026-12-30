@@ -38,6 +38,17 @@ namespace CueReplay
 
         private void VerifyInspector()
         {
+            VerifyDifferencePixels();
+            bool direct = false;
+            inspectDialog = delegate(Window window)
+            {
+                direct = ((Grid)window.FindName("ThresholdPanel")).Visibility == Visibility.Visible &&
+                    ((Slider)window.FindName("Threshold")).Value == DifferenceMap.DefaultThreshold;
+                window.Close();
+            };
+            try { Inspect(false, true); }
+            finally { inspectDialog = null; }
+            Checks.Is(direct, "open directly in difference mode from a board command");
             Checks.Is(FrameText.Bounds(new Rect(.9,.9,.3,.4),100,100) == new Int32Rect(90,90,10,10) &&
                 FrameText.Bounds(Rect.Empty, 100, 100).IsEmpty &&
                 FrameText.Bounds(new Rect(0,0,.001,.1),100,100).IsEmpty, "OCR clips to the image and skips tiny areas");
@@ -97,13 +108,18 @@ namespace CueReplay
                             "comparison preserves both masks and visible pixels: pair " + i + " blend " + blend);
                     }
                 }
+                Checks.Is(inspector.Export != null, "comparison has a review and annotation step before writing");
+                BitmapSource image = null;
+                inspector.Export = (prepared, owner) =>
+                {
+                    Checks.Is(owner == box && prepared.IsFrozen, "pass an immutable preview to the review window");
+                    image = prepared;
+                };
                 ClickOn((Button)box.FindName("Export"));
-                var image = (Image)box.FindName("Output");
-                Checks.Is(image.Source != null && ((Grid)box.FindName("Work")).Visibility == Visibility.Collapsed,
-                    "save opens a separate review before writing");
-                ClickOn((Button)box.FindName("Cancel"));
-                Checks.Is(image.Source == null && ((Grid)box.FindName("Work")).Visibility == Visibility.Visible,
-                    "cancel releases the preview");
+                Checks.Is(image != null && Checks.Black(image,110,130) && Checks.Black(image,1460,130) &&
+                    ((Grid)box.FindName("Work")).Visibility == Visibility.Visible && surface.Blend,
+                    "returning from export preserves both masks and the original comparison");
+                VerifyDifferenceControls(inspector);
             }
 
             var frames = board.Picks.Select(i => cover.Render(board.Frames[i], 1280)).ToArray();
@@ -111,6 +127,10 @@ namespace CueReplay
             using (var missing = new FrameInspector(frames, stamps, 1, true, prefs, true, new string[0]))
             {
                 Checks.Is(!((Button)missing.Box.FindName("Full")).IsEnabled, "missing OCR does not block opening a frame");
+                var manual = (TextBox)missing.Box.FindName("Result");
+                manual.Text = "Keep this line.";
+                missing.Read(new Rect(0,0,.5,.5));
+                Checks.Is(manual.Text=="Keep this line.","missing recognition language preserves a manual correction");
                 ClickOn((Button)missing.Box.FindName("CompareTab"));
                 Checks.Is(((Border)missing.Box.FindName("Effects")).Visibility == Visibility.Visible, "compare without OCR");
             }
@@ -123,9 +143,13 @@ namespace CueReplay
                     var box = read.Box;
                     var result = (TextBox)box.FindName("Result");
                     var say = (Button)box.FindName("Say");
+                    var copy = (Button)box.FindName("Copy");
+                    string clipboard = null;
+                    read.CopyText = value => clipboard = value;
                     var operation = new TaskCompletionSource<string>();
                     read.Recognize = (image, rect, tag, cancel) => operation.Task;
                     ClickOn((Button)box.FindName("Full"));
+                    Checks.Is(!copy.IsEnabled && clipboard == null, "pending OCR does not expose stale text");
                     var stale = read.CurrentRead;
                     Pick(box, 2);
                     read.Recognize = (image, rect, tag, cancel) => Task.FromResult(
@@ -140,10 +164,28 @@ namespace CueReplay
                     Checks.Is(result.Text == "zh-Hans-CN", "language change repeats the current crop");
                     result.Text = new string('x', Reader.Limit+1);
                     Checks.Is(!say.IsEnabled, "long recognition is never silently truncated");
+                    Checks.Is(copy.IsEnabled && clipboard == null, "recognition and edits do not write to the clipboard");
+                    ClickOn(copy);
+                    Checks.Is(clipboard == result.Text, "copy retains text longer than the speech limit");
                     result.Select(3,20);
                     Checks.Is(say.IsEnabled, "explicit shorter selection is accepted");
+                    ClickOn(copy);
+                    Checks.Is(clipboard == new string('x',20) && read.Reply == null && !read.Speak,
+                        "copy just the selection without accepting a reply or speaking");
+                    result.Text = "  Gate missed.\r\n向左移动。";
+                    ClickOn(copy);
+                    Checks.Is(clipboard == result.Text && clipboard.Contains("\r\n"), "copy keeps spacing and line breaks");
+                    read.CopyText = value => { throw new System.Runtime.InteropServices.ExternalException(); };
+                    ClickOn(copy);
+                    Checks.Is(result.Text == clipboard && read.Reply == null, "a busy clipboard retains the proofread text");
+                    read.Read(new Rect(.4,.5,.0001,.0001));
+                    Checks.Is(result.Text==clipboard && copy.IsEnabled, "tiny OCR gesture keeps corrections and permits copying");
+                    ((ComboBox)box.FindName("Language")).SelectedIndex = 0;
+                    Checks.Is(result.Text==clipboard && copy.IsEnabled && read.CurrentRead==null,
+                        "changing languages without a crop preserves manual text");
                     Pick(box, 0);
-                    Checks.Is(!say.IsEnabled && !result.CanUndo && result.Text.Length==0, "new frame clears text and undo");
+                    Checks.Is(!say.IsEnabled && !copy.IsEnabled && !result.CanUndo && result.Text.Length==0,
+                        "new frame clears text, copy action and undo");
                     read.Recognize = (image, rect, tag, cancel) => { throw new NotSupportedException(); };
                     ClickOn((Button)box.FindName("Full"));
                     Finish(read.CurrentRead);
@@ -202,6 +244,7 @@ namespace CueReplay
         // Off-screen WPF dialog, no registered shortcuts, desktop capture or playback.
         internal void TestInspectorWindow()
         {
+            CheckEditingDialogs();
             foreach (bool speak in new[]{false,true})
             {
                 using (var tool = CreateInspector(true))
@@ -233,6 +276,65 @@ namespace CueReplay
                 box.Loaded += delegate { Lock(); };
                 Checks.Is(!Modal(box) && board.Empty && answer.Text == "" && tool.Reply == null, "lock closes inspector without applying");
             }
+            Demo();
+            using (var tool=CreateInspector(false))
+            {
+                var box=tool.Box;
+                Offscreen(box);
+                box.Loaded+=delegate
+                {
+                    tool.Surface.SetDifference();
+                    box.Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>{
+                        Checks.Is(nestedExport!=null && nestedExport.IsVisible && nestedExport.Owner==box,"comparison opens the nested annotation window");
+                        var surface=(MarkSurface)((Grid)nestedExport.FindName("Page")).Children[0];
+                        surface.Choose(MarkKind.Step,0);
+                        surface.Navigate(Key.Space,false);
+                        Lock();
+                    }));
+                    ClickOn((Button)box.FindName("Export"));
+                };
+                Checks.Is(!Modal(box) && board.Empty && answer.Text=="" && nestedExport==null,"session lock closes an unsaved nested export and clears the board");
+            }
+        }
+
+        private static void Offscreen(Window box)
+        {
+            box.WindowStartupLocation = WindowStartupLocation.Manual;
+            box.Left = box.Top = -24000;
+            box.ShowActivated = false;
+        }
+
+        private void CheckEditingDialogs()
+        {
+            var editor=CreateCardEditor();
+            Offscreen(editor.Box);
+            editor.Box.Loaded+=delegate
+            {
+                var box=editor.Box;
+                editor.Surface.Choose(MarkKind.Step,1);
+                editor.Surface.Navigate(Key.Space,false);
+                ClickOn((Button)box.FindName("Still"));
+                ClickOn((Button)box.FindName("Done"));
+                var warning=(Grid)box.FindName("DiscardPanel");
+                Checks.Is(warning.IsVisible && !((Button)box.FindName("CopyImage")).IsEnabled,
+                    "a mark on the other sheet blocks accidental close");
+                ClickOn((Button)box.FindName("KeepEditing"));
+                ClickOn((Button)box.FindName("Full"));
+                Checks.Is(!warning.IsVisible && editor.Surface.Sheet.Count==1,"cancel closing keeps the annotation");
+                box.Close();
+                ClickOn((Button)box.FindName("Discard"));
+            };
+            Modal(editor.Box);
+            Checks.Is(!dialog && !board.Empty && !editor.Box.IsVisible,"discard closes the editor and preserves original frames");
+            var player=CreatePlayer();
+            Offscreen(player.Box);
+            player.Box.Loaded+=delegate
+            {
+                Checks.Is(player.Run.Playing,"opening the player starts the preview");
+                ClickOn((Button)player.Box.FindName("Peak"));
+                ClickOn((Button)player.Box.FindName("Keep"));
+            };
+            Checks.Is(Modal(player.Box) && !player.Run.Playing && player.Run.At>0,"peak selection returns from native player without a running timer");
         }
     }
 }

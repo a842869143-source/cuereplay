@@ -39,6 +39,8 @@ try {
         $references += "/r:$fx\WPF\$item.dll"
     }
     $resources = @('/resource:src\UI\Theme.xaml,Theme.xaml','/resource:src\UI\Main.xaml,Main.xaml',
+        '/resource:src\UI\Markup.xaml,Markup.xaml',
+        '/resource:src\UI\Playback.xaml,Playback.xaml',
         '/resource:src\UI\Inspector.xaml,Inspector.xaml','/resource:src\UI\Bar.xaml,Bar.xaml','/resource:build\Logo.png,Logo.png',
         '/resource:docs\art\canyon.jpg,Canyon.jpg',
         '/win32icon:build\CueReplay.ico','/win32manifest:src\app.manifest')
@@ -73,6 +75,8 @@ try {
         Assert-LastTool 'Live capture of the synthetic test window'
     }
     if ($Package) {
+        & node tests\docs.cjs
+        Assert-LastTool 'Release version and guide links'
         & node --check docs\play.js
         Assert-LastTool 'Practice script syntax'
         & node tools\offline.cjs

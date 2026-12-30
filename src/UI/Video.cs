@@ -49,8 +49,9 @@ namespace CueReplay
 
         private void OpenClip(string path)
         {
+            var original = board;
             Board overview = Decode(path, null, true);
-            if (overview == null) return;
+            if (overview == null || board != original || !CanImportMaterial) return;
             if (overview.End > Ring.Duration)
             {
                 var panel = new DialogBody();
@@ -101,10 +102,12 @@ namespace CueReplay
                 actions.Children.Add(full);
                 actions.Children.Add(UI.Button(T("Use these 12 seconds", "选取这 12 秒"), "Primary",
                     () => picker.DialogResult = true));
-                if (!Modal(picker)) return;
+                if (!Modal(picker) || board != original || !CanImportMaterial) return;
                 overview = Decode(path, all ? (long?)null : (long)slider.Value+6000, false);
-                if (overview == null) return;
+                if (overview == null || board != original || !CanImportMaterial) return;
             }
+            if (!ConfirmBoardChange(T("Replace this replay with the video?", "用这段视频替换当前复盘？"),
+                                    T("Replace", "替换"))) return;
             Replace(overview, false);
             Message(T("MP4 sampled locally. Times are requested positions in the clip.",
                 "已在本机采样。时间标记对应视频中的请求位置。"));

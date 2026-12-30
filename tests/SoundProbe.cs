@@ -21,6 +21,12 @@ namespace CueReplay
                 foreach (var text in new[] { "Watch the amber gate.", "门环变黄时，往左靠。" })
                 {
                     var voice = reader.Choose("",text);
+                    var line=reader.PreviewLine(voice.Name,false);
+                    var slow=reader.Wave(line,voice.Name,-3);
+                    var fast=reader.Wave(line,voice.Name,4);
+                    Checks.Is(slow.Length>fast.Length && fast.Length>4096 &&
+                        line.Contains(voice.Culture.TwoLetterISOLanguageName=="zh" ? "门环" : "gate"),
+                        "settings sample uses the selected voice language and rate in memory");
                     var bytes = reader.Wave(text,voice.Name);
                     Console.WriteLine("Synthesis {0}: {1} bytes to memory",voice.Culture,bytes.Length);
                     Checks.Is(bytes.Length > 4096 && bytes[0]=='R' && bytes[1]=='I' &&
@@ -43,24 +49,44 @@ namespace CueReplay
                 stream.Position = 0;
                 using (var silence = new SoundPlayer(stream))
                 {
+                    var ids = new HashSet<uint> { (uint)Process.GetCurrentProcess().Id };
                     silence.Load();
+                    Checks.Is(MicProbe.SilentOutputCheck(ids)!=Mic.Active,
+                        "memory synthesis does not leave an active render stream");
                     silence.PlayLooping();
                     try
                     {
-                        var ids = new HashSet<uint> { (uint)Process.GetCurrentProcess().Id };
-                        Mic status = Mic.Unknown;
-                        for (int i=0;i<20 && status!=Mic.Active;i++)
-                        {
-                            Thread.Sleep(110);
-                            status = MicProbe.SilentOutputCheck(ids);
-                        }
-                        Checks.Is(status==Mic.Active, "Core Audio identifies the silent test process");
+                        Checks.Is(WaitForOwner(ids,true), "Core Audio identifies the silent test process");
                         Checks.Is(MicProbe.SilentOutputCheck(new HashSet<uint>()) != Mic.Active,
                             "other audio cannot fire a PID match");
                     }
                     finally { silence.Stop(); }
+                    Checks.Is(WaitForOwner(ids,false), "silent test process no longer active after stop");
                 }
             }
+        }
+
+        // SoundPlayer starts asynchronously. Log the observed transition and its
+        // latency rather than presuming a render session exists when Play returns.
+        private static bool WaitForOwner(HashSet<uint> ids,bool playing)
+        {
+            var clock=Stopwatch.StartNew();
+            Mic? last=null;
+            int streak=0;
+            do
+            {
+                Mic current=MicProbe.SilentOutputCheck(ids);
+                if (last!=current)
+                    Console.WriteLine("Render {0} +{1} ms  {2}",playing?"start":"stop",clock.ElapsedMilliseconds,current);
+                last=current;
+                if (playing ? current==Mic.Active : current==Mic.NoStream)
+                {
+                    if (++streak==2) return true;
+                }
+                else streak=0;
+                Thread.Sleep(110);
+            } while (clock.ElapsedMilliseconds<6000);
+            return false;
         }
     }
 }

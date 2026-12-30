@@ -20,17 +20,20 @@ namespace CueReplay
             var images = board.Picks.Select(i => cover.Render(board.Frames[i], 1280)).ToArray();
             var stamps = board.Picks.Select(i => board.Stamp(i)).ToArray();
             var inspector = new FrameInspector(images, stamps, board.Selected, read, prefs, sample, marked: region);
+            inspector.Surface.Masks = cover.Areas;
+            inspector.Export = ShowPairExport;
             if (new WindowInteropHelper(Main).Handle != IntPtr.Zero) inspector.Box.Owner = Main;
             return inspector;
         }
 
-        private void Inspect(bool read)
+        private void Inspect(bool read, bool difference = false)
         {
             if (dialog || board.Empty || capture != null || focus) return;
             HidePreview();
             var source = board;
             using (var inspector = CreateInspector(read))
             {
+                if (difference && !read && board.Picks.Length > 1) inspector.Surface.SetDifference();
                 if (Modal(inspector.Box)) ApplyText(inspector, source);
             }
         }
@@ -62,6 +65,7 @@ namespace CueReplay
         private readonly Preferences prefs;
         private readonly TextBox result;
         private readonly ComboBox languages;
+        private readonly Slider threshold;
         private readonly bool sample;
         private readonly Rect mark;
         private readonly int[,] pairs = { {0,1}, {1,2}, {0,2} };
@@ -71,9 +75,11 @@ namespace CueReplay
         private string[] tags;
         internal Task CurrentRead { get; private set; }
         private int pair, frame;
-        private bool reading, closed;
+        private bool reading, closed, copied;
         private CancellationTokenSource pending;
         internal Func<BitmapSource, Int32Rect, string, CancellationToken, Task<string>> Recognize = FrameText.Read;
+        internal Action<string> CopyText = Clipboard.SetText;
+        internal Action<BitmapSource, Window> Export;
 
         private T Find<T>(string key) where T : class { return (T)Box.FindName(key); }
         private Button Btn(string key) { return Find<Button>(key); }
@@ -95,6 +101,7 @@ namespace CueReplay
             pair = frame == 2 ? 1 : 0;
             result = Find<TextBox>("Result");
             languages = Find<ComboBox>("Language");
+            threshold = Find<Slider>("Threshold");
             Box.Icon = UI.Logo();
             Box.SourceInitialized += delegate { Appearance.Caption(Box, prefs.LightTheme); };
             Box.Closed += delegate { Dispose(); };
@@ -103,19 +110,28 @@ namespace CueReplay
             UI.Fit(Box);
             Find<Grid>("CanvasHost").Children.Add(Surface);
             Surface.Changed += Refresh;
-            Surface.Selecting += ResetRead;
+            Surface.Selecting += CancelRead;
             Surface.Selected += Read;
             ActionButton("CompareTab", T("Compare", "对比"), "split", () => Mode(false));
             ActionButton("ReadTab", T("Read text", "框选读字"), "text", () => Mode(true));
             ActionButton("Back", T("Back", "返回"), "back", Box.Close);
-            ActionButton("Export", T("Save PNG", "保存对比图"), "export", () => Preview(true));
-            ActionButton("Cancel", T("Back to compare", "返回对比"), "back", () => Preview(false));
-            ActionButton("Save", T("Save PNG…", "保存 PNG…"), "export", Save);
-            Label("PreviewTitle").Text = T("Check the comparison", "检查对比图");
+            ActionButton("Export", T("Mark & export", "标注与导出"), "export", ExportPair);
+            Btn("Export").ToolTip = T("Review, annotate or save this view  ·  Ctrl+S", "检查、标注或保存当前视野  ·  Ctrl+S");
+            ActionButton("Copy", "", "copy", CopyPassage);
+            Btn("Copy").ToolTip = T("Copy the selection or all text, including line breaks  ·  Ctrl+Shift+C",
+                "复制选中文字，未选中时复制全部，保留换行  ·  Ctrl+Shift+C");
             Btn("Back").ToolTip = T("Close without changing the reply  ·  Esc", "返回并保留原回答  ·  Esc");
             ActionButton("Split", T("Split", "分屏"), "split", () => Surface.SetBlend(false));
             ActionButton("Blend", T("Blend", "叠影"), "blend", () => Surface.SetBlend(true));
-            Glyph.Icon(Btn("Reset"), "undo", T("Reset zoom and divider  ·  0", "还原缩放和分界线  ·  0"));
+            ActionButton("Difference", T("Difference", "差异"), "diff", Surface.SetDifference);
+            Label("ThresholdLabel").Text = T("Threshold", "阈值");
+            string hint = T("Lower the threshold to highlight smaller changes in amber. Only overlapping pixels are compared.",
+                "向左降低阈值，显示更细微的变化。琥珀色标出差异，只比较重叠区域。");
+            Btn("Difference").ToolTip = threshold.ToolTip = hint;
+            AutomationProperties.SetName(threshold, T("Difference threshold (%)", "差异阈值（%）"));
+            AutomationProperties.SetHelpText(threshold, hint);
+            threshold.ValueChanged += delegate { Surface.SetThreshold((int)Math.Round(threshold.Value)); };
+            Glyph.Icon(Btn("Reset"), "undo", T("Reset view, divider and threshold  ·  0", "还原视野、分界线和阈值  ·  0"));
             Btn("Reset").Click += delegate { Surface.Reset(); };
             Label("ZoomLabel").Text = T("Zoom", "缩放");
             ActionButton("Marked", "", "scan", () =>
@@ -142,8 +158,9 @@ namespace CueReplay
             ActionButton("Say", T("Replace & speak", "替换并朗读"), "say", () => Accept(true));
             Btn("Say").ToolTip = T("Replace the reply and use the current voice settings  ·  Ctrl+Enter",
                 "替换回答，沿用当前的朗读和等待设置  ·  Ctrl+Enter");
-            result.TextChanged += delegate { Count(); };
-            result.SelectionChanged += delegate { Count(); };
+            result.TextChanged += delegate { TextEdited(); };
+            result.SelectionChanged += delegate { TextEdited(); };
+            Find<Grid>("Work").SizeChanged += delegate { Refresh(); };
             Mode(read || images.Length < 2);
         }
 
@@ -163,10 +180,19 @@ namespace CueReplay
 
         private void Mode(bool read)
         {
-            if (sources != null && reading == read) return;
+            bool initial = sources == null;
+            if (!initial && reading == read) return;
+            // Carry the view between tools. Only change the chosen frame or
+            // pair if it would otherwise be unrelated to what was on screen.
+            if (!initial && pairs[pair,0] != frame && pairs[pair,1] != frame)
+            {
+                if (read) frame = pairs[pair,1];
+                else pair = frame == 2 ? 1 : 0;
+            }
             reading = read;
             UI.Visible(Btn("CompareTab"), frames.Length > 1);
             UI.Visible(Btn("Export"), !read);
+            UI.Visible(Btn("Copy"), read);
             UI.Visible(Find<Border>("Effects"), !read);
             UI.Visible(Find<Border>("Tray"), read);
             Mark(Btn("CompareTab"), !read);
@@ -187,7 +213,7 @@ namespace CueReplay
                 {
                     if (!reading) return;
                     var previous = Surface.Selection;
-                    if (previous.IsEmpty || CurrentRead == null) ResetRead(); else Read(previous);
+                    if (previous.IsEmpty || CurrentRead == null) CancelRead(); else Read(previous);
                 };
             }
             Btn("Marked").Content = read ? T("Read box", "识别黄框") : T("Fit box", "定位黄框");
@@ -208,7 +234,7 @@ namespace CueReplay
                 row.Children.Add(button);
                 sources[i] = button;
             }
-            Switch(read ? frame : pair, true);
+            Switch(read ? frame : pair, true, initial);
         }
 
         private static string LanguageLabel(string tag)
@@ -225,17 +251,17 @@ namespace CueReplay
             catch (ArgumentException) { return tag; }
         }
 
-        private void Switch(int index, bool force = false)
+        private void Switch(int index, bool force = false, bool initial = false)
         {
             if (!force && index == (reading ? frame : pair)) return;
             ResetRead();
             if (reading) frame = index; else pair = index;
             for (int i=0; i<sources.Length; ++i) Mark(sources[i], i == index);
             int a = reading ? frame : pairs[pair,0], b = reading ? -1 : pairs[pair,1];
-            Surface.Show(frames[a], Stamp(a), b < 0 ? null : frames[b], b < 0 ? null : Stamp(b), !force);
+            Surface.Show(frames[a], Stamp(a), b < 0 ? null : frames[b], b < 0 ? null : Stamp(b), !initial);
             if (!mark.IsEmpty)
             {
-                if (force) Surface.FocusRegion(mark);
+                if (initial) Surface.FocusRegion(mark);
                 if (reading) Surface.SelectRegion(mark);
             }
             AutomationProperties.SetName(Surface, Box.Title + "  " + sources[index].ToolTip);
@@ -243,36 +269,66 @@ namespace CueReplay
 
         private void Refresh()
         {
-            Mark(Btn("Split"), !Surface.Blend);
+            bool diff = Surface.Difference;
+            bool narrow = Find<Grid>("Work").ActualWidth < 950;
+            Mark(Btn("Split"), !Surface.Blend && !diff);
             Mark(Btn("Blend"), Surface.Blend);
+            Mark(Btn("Difference"), diff);
+            UI.Visible(Find<Grid>("ThresholdPanel"), diff);
+            UI.Visible(Label("Amount"), !diff);
+            threshold.Value = Surface.Threshold;
+            Label("ThresholdValue").Text = Surface.Threshold + "%";
+            Glyph.Set(Btn("Split"), narrow ? null : "split");
+            Glyph.Set(Btn("Blend"), narrow ? null : "blend");
+            Glyph.Set(Btn("Difference"), narrow ? null : "diff");
             for (int i=0; i<3; ++i) Mark(levels[i], Surface.Zoom == (1 << i));
             var amount = Label("Amount");
             int percent = (int)Math.Round(Surface.Fraction*100);
             amount.Text = reading ? Stamp(frame) : Name(pairs[pair,0]) + " " + percent + "%";
             amount.Margin = new Thickness(reading ? 0 : 14, 0, 0, 0);
             var tip = Label("Tip");
-            bool aspect = !reading && frames[pairs[pair,0]].PixelWidth * frames[pairs[pair,1]].PixelHeight !=
-                                      frames[pairs[pair,0]].PixelHeight * frames[pairs[pair,1]].PixelWidth;
-            tip.Text = Surface.Zoom > 1 ? T("Right-drag to pan · Shift + arrows", "按住右键拖动平移 · Shift + 方向键") :
+            bool aspect = Surface.DifferentShape;
+            tip.Text = diff ? DifferenceHint(narrow) :
+                Surface.Zoom > 1 ? T("Right-drag to pan · Shift + arrows", "按住右键拖动平移 · Shift + 方向键") :
                 reading ? T("Drag around text · Scroll to zoom", "拖动框选文字，滚轮放大") :
                 aspect ? T("Different aspect ratios · centered", "画幅比例不同，已居中对齐") :
                 Surface.Blend ? T("Drag to blend · Use ← or → for fine control", "拖动调整叠影，← → 微调") :
                 T("Drag the divider · Use ← or → for fine control", "拖动分界线，← → 微调");
-            tip.ToolTip = tip.Text + T("  ·  Scroll to zoom, right-drag to pan, 0 to reset",
+            tip.ToolTip = (diff ? DifferenceHint(false) + "  ·  " + threshold.ToolTip : tip.Text) +
+                T("  ·  Scroll to zoom, right-drag to pan, 0 to reset",
                 "  ·  滚轮缩放，按住右键拖动平移，0 还原");
             AutomationProperties.SetHelpText(Surface, (string)tip.ToolTip);
-            AutomationProperties.SetItemStatus(Surface, amount.Text + "  " + Surface.Zoom + "×");
+            AutomationProperties.SetItemStatus(Surface, (diff ? Label("ThresholdLabel").Text + " " +
+                Label("ThresholdValue").Text : amount.Text) + "  " + Surface.Zoom + "×");
+        }
+
+        private string DifferenceHint(bool narrow)
+        {
+            if (Surface.DifferentShape)
+                return narrow ? T("Overlap only", "仅重叠区") : T("Different shapes · overlap only", "画幅不同，仅比较重叠区域");
+            if (!Surface.HasChanges)
+                return narrow ? T("None above", "未超阈值") : T("No changes above this threshold", "没有超过阈值的变化");
+            if (Surface.Zoom > 1) return T("Drag to pan", "拖动画面平移");
+            return narrow ? T("Lower for more", "越低越灵敏") :
+                T("Amber marks changes · lower for more", "琥珀色标出变化，阈值越低越灵敏");
         }
 
         private void Shortcut(object sender, KeyEventArgs e)
         {
-            if (Find<DockPanel>("Preview").Visibility == Visibility.Visible)
+            if (languages.IsDropDownOpen) return;
+            if (e.Key == Key.Escape) { e.Handled = true; if (!e.IsRepeat) Box.Close(); return; }
+            if (!reading && e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
             {
-                if (e.Key == Key.Escape) { e.Handled = true; Preview(false); }
+                e.Handled = true;
+                if (!e.IsRepeat) ExportPair();
                 return;
             }
-            if (languages.IsDropDownOpen) return;
-            if (e.Key == Key.Escape) { e.Handled = true; Box.Close(); return; }
+            if (reading && e.Key == Key.C && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) CopyPassage();
+                return;
+            }
             if (reading && e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && !e.IsRepeat)
             {
                 e.Handled = true;
@@ -285,33 +341,43 @@ namespace CueReplay
                 e.Handled = Surface.Navigate(e.Key, modifiers == ModifierKeys.Shift);
         }
 
-        private void Preview(bool show)
+        private void ExportPair()
         {
-            var output = Find<Image>("Output");
-            output.Source = show ? Surface.Comparison((string)Btn(Surface.Blend ? "Blend" : "Split").Content) : null;
-            Label("PreviewHint").Text = T("Check both images for private details. Only this preview is saved.",
-                "请检查两张画面中的隐私信息。只会保存当前预览图。");
-            UI.Visible(Find<Grid>("Work"), !show);
-            UI.Visible(Find<DockPanel>("Preview"), show);
-            if (show) Btn("Cancel").Focus(); else Surface.Focus();
+            if (reading || closed || Export == null) return;
+            string mode = Surface.Difference
+                ? (Surface.DifferentShape ? T("Overlap · threshold", "重叠区 · 阈值") : T("Difference · threshold", "差异 · 阈值"))
+                : (string)Btn(Surface.Blend ? "Blend" : "Split").Content;
+            Export(Surface.Comparison(mode), Box);
+            if (!closed) Surface.Focus();
         }
 
-        private void Save()
+        private void CopyPassage()
         {
-            var image = Find<Image>("Output").Source as BitmapSource;
-            if (closed || image == null) return;
+            if (closed || !reading || !Btn("Copy").IsEnabled) return;
+            bool selected = result.SelectionLength > 0;
+            copied = true;
             try
             {
-                if (PngFile.Save(Box, image, () => !closed))
-                    Label("PreviewHint").Text = T("Comparison saved.", "对比图已保存。");
+                CopyText(selected ? result.SelectedText : result.Text);
+                Label("Status").Text = selected ? T("Selection copied.", "已复制选中文字。") : T("All text copied.", "已复制全部文字。");
             }
             catch (Exception)
             {
-                Label("PreviewHint").Text = T("Could not save the PNG. Choose a writable folder.", "PNG 保存失败，请换一个可写目录。");
+                Label("Status").Text = T("Could not copy. Check the clipboard and retry.", "复制失败，请检查剪贴板后重试。");
             }
         }
 
-        private void ResetRead()
+        private void TextEdited()
+        {
+            if (copied)
+            {
+                copied = false;
+                Label("Status").Text = T("Select a passage to copy or use it as a reply.", "选中一段文字，可以只复制或使用这一段。");
+            }
+            Count();
+        }
+
+        private void CancelRead()
         {
             if (pending != null)
             {
@@ -320,9 +386,7 @@ namespace CueReplay
                 old.Cancel();
             }
             CurrentRead = null;
-            result.IsUndoEnabled = false;
-            result.Clear();
-            result.IsUndoEnabled = true;
+            copied = false;
             result.IsReadOnly = false;
             if (reading)
             {
@@ -334,6 +398,15 @@ namespace CueReplay
             Count();
         }
 
+        private void ResetRead()
+        {
+            CancelRead();
+            result.IsUndoEnabled = false;
+            result.Clear();
+            result.IsUndoEnabled = true;
+            Count();
+        }
+
         internal void Read(Rect area)
         {
             CurrentRead = RecognizeRegion(area);
@@ -341,7 +414,7 @@ namespace CueReplay
 
         private async Task RecognizeRegion(Rect area)
         {
-            ResetRead();
+            CancelRead();
             if (!reading || closed || languages.SelectedIndex < 0 || tags.Length == 0) return;
             var image = frames[frame];
             var region = FrameText.Bounds(area, image.PixelWidth, image.PixelHeight);
@@ -349,9 +422,11 @@ namespace CueReplay
             if (region.IsEmpty)
             {
                 Surface.SelectRegion(Rect.Empty);
-                status.Text = T("Draw a larger box around the words.", "选区太小，请重新框住文字。");
+                status.Text = result.Text.Length>0 ? T("Text kept. Draw a larger box.", "已保留文字，请重新框选更大区域。") :
+                    T("Draw a larger box around the words.", "选区太小，请重新框住文字。");
                 return;
             }
+            ResetRead();
             Surface.SelectRegion(area);
             var tag = tags[languages.SelectedIndex];
             status.Text = T("Reading locally…", "正在本机识别…");
@@ -402,12 +477,15 @@ namespace CueReplay
         {
             string text = Passage();
             bool valid = text.Length <= Reader.Limit && Reader.Plain(text).Length > 0;
+            Btn("Copy").IsEnabled = !closed && pending == null && text.Length > 0;
+            Btn("Copy").Content = result.SelectionLength > 0 ? T("Copy selection", "复制选中") : T("Copy all", "复制全部");
             Btn("Use").IsEnabled = Btn("Say").IsEnabled = pending == null && valid;
             UI.Visible(Label("Placeholder"), result.Text.Length == 0);
             var count = Label("Count");
             count.Text = (result.SelectionLength > 0 ? T("Selected ", "已选 ") : "") + text.Length + " / " + Reader.Limit;
             count.Foreground = UI.Brush(text.Length > Reader.Limit ? "DangerText" : "Dim");
-            count.ToolTip = T("For a long result, select up to 240 characters.", "结果较长时，可选取 240 字以内的一段。");
+            count.ToolTip = T("Select up to 240 characters to replace the reply. Copying keeps the full text.",
+                "替换回答时最多使用 240 字，复制不受此限制。");
         }
 
         private void Accept(bool speak)

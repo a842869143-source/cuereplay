@@ -32,6 +32,21 @@
 3. **重试。** 网页只验证交互。练习关里再次通过不能说明真实游戏表现提升。要比较文字提示、语音和短时置顶是否减少打断，需要取得同意后做交叉体验。
 4. **不打扰。** 若提醒在静音、切换设备或进程更新后失真，优先使用手动计时。项目不后台收集这些数据。用户可自愿在 [反馈表](https://github.com/a842869143-source/cuereplay/issues/new/choose) 描述可复现的场景。
 
+## 0.4 版的取舍
+
+2026 年 12 月 30 日，沿着一次复盘看用户在哪一步卡住。先看 Windows 工具和本地图像项目，再看它们的问题单。星标是当天 GitHub 上的约数，只帮助选样。个别反馈并不能说明需求有多普遍。
+
+| 复盘里遇到的问题 | 从公开项目看到的线索 | 听招的决定 |
+| --- | --- | --- |
+| 忘了按钮在哪儿 | [PowerToys](https://github.com/microsoft/PowerToys) 约 14.3 万星。用户希望能按名字找到操作，顺便查到快捷键。[#41030](https://github.com/microsoft/PowerToys/issues/41030) · [#44414](https://github.com/microsoft/PowerToys/issues/44414) | 主窗口用 Ctrl+K 搜中英文名称、别名和按键。F1 按任务讲解。只显示当前能用的操作。 |
+| 截图已经在剪贴板里，多选文件又容易乱序 | [Umi-OCR](https://github.com/hiroi-sora/Umi-OCR/blob/main/README_en.md) 约 5 万星，支持粘贴图片。[LosslessCut 的讨论](https://github.com/mifi/lossless-cut/discussions/832)记录了拖入文件后用户对顺序的预期。 | 支持粘贴、拖入、追加。多图按文件名中的数字排序，先 2 后 10。文字框仍然粘贴文字。替换失败保留原复盘。 |
+| 某个角落一闪而过，自动挑的三张都没看到 | [LosslessCut](https://github.com/mifi/lossless-cut/blob/master/docs/features.md) 约 4.8 万星，允许选定区间。有人希望播完选段就停。[#2557](https://github.com/mifi/lossless-cut/issues/2557) | 回放已有的采样帧。I 和 O 设范围，默认停在末尾，L 再开启循环。用变化柱找位置，能跳到变化最大处，也能手选和恢复。 |
+| 切视图后还得重新找角落 | [Immich 的预览反馈](https://github.com/immich-app/immich/issues/21880)和 [img-comparison-slider 的键盘控制](https://github.com/sneas/img-comparison-slider)提示了视角与操作连续性。[pixelmatch](https://github.com/mapbox/pixelmatch) 展示了阈值控制。 | 在分屏、叠影和差异之间切换时保留视角。差异模式只比较重叠画面，任一 RGB 通道的绝对差除以 255 严格超过阈值就标为琥珀色。默认 12%，没有套用 pixelmatch 的感知色差算法。 |
+| 想用一张图说明问题，还得开别的软件 | [ShareX](https://github.com/ShareX/sharex.github.io/blob/master/docs/region-capture.md) 约 4.3 万星，[Flameshot](https://github.com/flameshot-org/flameshot) 约 3.2 万星，都强调在原图上快速标注。ShareX 还有用户希望直接按 Ctrl+C 复制成图。[#8536](https://github.com/ShareX/ShareX/issues/8536) | 给单帧、对比图或复盘图加箭头、方框、序号和实心遮盖。预览后复制或另存 PNG。回答默认不进图。要让原始复盘也看不到一块内容，应先在主窗口遮挡。 |
+| 只比两张图，能不能不用安装 | [Squoosh](https://github.com/GoogleChromeLabs/squoosh) 约 2.6 万星，展示了浏览器内处理图片的办法。 | 网页和单文件版直接选两张本地图，导出 PNG。内置练习可分享对比位置。处理个人图片时关闭分享入口，链接里不写文件名和像素。 |
+
+这些决定来自公开资料和本项目的测试，代码按 WPF 和浏览器现有能力实现。新版不改默认首选三帧。框选后尝试后续候选时，优先给短暂出现又消失的状态一次机会。在“拥挤角落”的 134 种合成位置里，逐个看完候选能覆盖的位置从 34 增至 99，其中 69 个以前找不到，另有 4 个以前能找到、现在会漏掉。只看最大变化附近的三帧只能覆盖 3 个位置。大幅运动可能盖住小提示，所以始终保留时间轴。[查看全部 12 组对照和局限](validation.md#frame-selection)
+
 ## 0.3 版的取舍
 
 2026 年 12 月 29 日，按用途查阅公开仓库、产品说明和问题单。下方的星标量级来自当日 GitHub 仓库信息，用于说明项目的关注度，不能代表实际使用率或具体功能的需求强度。

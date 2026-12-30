@@ -18,8 +18,16 @@ namespace CueReplay
         private bool sample, masking, focus, wasMax, latinQuestion;
         private bool finding;
         private Rect region = Rect.Empty;
-        private int[] savedPicks;
-        private int savedSelection;
+        private sealed class PreviousPicks
+        {
+            internal int[] Frames;
+            internal int Selection,Index;
+            internal Rect Area;
+            internal int[][] Alternatives;
+            internal Rect[] Masks;
+        }
+        private readonly List<PreviousPicks> previousPicks=new List<PreviousPicks>();
+        private bool CanRestorePicks { get { return previousPicks.Count>0; } }
         private int[][] options;
         private int optionIndex;
         private int expanded = -1;
@@ -30,13 +38,14 @@ namespace CueReplay
 
         private void SetupReplay()
         {
-            On("LoadDemo", Demo); On("Import", Import); On("Blank", Clear);
+            On("LoadDemo", LoadExample); On("Import", Import); On("Blank", ClearWithCheck);
             On("Record", () => { if (capture == null) PickWindow(); else Freeze(true); });
             On("Back", () => Step(-1)); On("Next", () => Step(1));
             On("Return", ReturnToEdit);
             On("Focus", () => Present(-1));
             On("Edit", () => { finding = false; masking = !masking; RefreshMarks(); });
             On("FindArea", ToggleArea);
+            On("NewBox", BeginFind);
             On("Alternative", NextArea);
             On("Undo", () => { cover.Undo(); PaintFrames(); });
             On("Card", SaveCard);
@@ -84,6 +93,11 @@ namespace CueReplay
             root.RowDefinitions[0].Height = new GridLength(mini ? 43 : tight ? 48 : 56);
             Find<Grid>("Studio").Margin = Find<StackPanel>("Desk").Margin = Find<DockPanel>("Header").Margin = new Thickness(gutter,0,gutter,0);
             Label("SceneTitle").FontSize = tight ? 19 : 22;
+            bool shortHeader = w > 0 && w < 904;
+            Find<DockPanel>("CommandLabel").Width = shortHeader ? 0 : narrow ? 125 : w < 1080 ? 151 : 183;
+            UI.Visible(Find<Border>("ShortcutChip"), !narrow);
+            UI.Visible(Find<DockPanel>("CommandLabel"), !shortHeader);
+            Btn("Commands").Padding = new Thickness(shortHeader ? 6 : 11,3,shortHeader ? 0 : 11,3);
             Find<DockPanel>("Headline").Margin = new Thickness(0, mini ? 5 : tight ? 9 : 15, 0, mini ? 5 : tight ? 9 : 13);
             Find<UniformGrid>("Strip").Height = mini ? 27 : tight ? 34 : 46;
             Find<Canvas>("Ruler").Height = mini ? 0 : 25;
@@ -124,19 +138,17 @@ namespace CueReplay
 
         private void FitTools(double w)
         {
-            bool crowded = (w > 0 && w < 1020) || options != null || cover.Count > 0;
+            bool crowded = (w > 0 && w < 1020) || CanRestorePicks || cover.Count > 0;
             bool tiny = w > 0 && w < 920;
             foreach (var name in new[] { "FindArea", "Edit", "Card", "Focus", "Alternative", "Undo" })
                 Btn(name).Padding = new Thickness(crowded ? 7 : 10,4,crowded ? 7 : 10,4);
-            bool hint = !crowded || (options == null && cover.Count == 0 && !tiny) || board.Frames.Length <= 3;
+            bool hint = !crowded || (!CanRestorePicks && cover.Count == 0 && !tiny) || board.Frames.Length <= 3;
             if (!board.Empty)
             {
                 var scene = Label("SceneInfo");
-                string summary = (sample ? T("Practice flight", "飞行示例") : board.Video ? "MP4" :
-                    board.Imported ? T("Images", "截图") : T("Window", "窗口采样")) +
-                    "  ·  " + board.Frames.Length + T(" frames", " 帧");
+                string summary = board.Frames.Length + T(board.Frames.Length == 1 ? " frame" : " frames", " 帧");
                 string context = masking ? T("Drag to mask all frames", "拖动框选，遮挡全部画面") :
-                    !focus && (finding || options != null) ? T("Amber box compares only", "黄框只比较变化，不会遮挡") :
+                    !focus && (finding || !region.IsEmpty) ? T("Amber box compares only", "黄框只比较变化，不会遮挡") :
                     StaleFrame() ? T("Check the last frame", "请检查末帧是否有效") : "";
                 string concise = w > 0 && w < 960 && !focus
                     ? board.Frames.Length + T(board.Frames.Length == 1 ? " frame" : " frames", " 帧") : summary;
@@ -194,23 +206,40 @@ namespace CueReplay
             Message(T("Another visual change in the same area. Check frame B.", "已切换到同一区域的另一处变化，请查看 B 图。"));
         }
 
+        private void SavePicks()
+        {
+            // Only indices and normalized rectangles. Restoring old picks can
+            // never roll back privacy masks or restore a former source.
+            if (previousPicks.Count>=12) previousPicks.RemoveAt(0);
+            previousPicks.Add(new PreviousPicks { Frames=(int[])board.Picks.Clone(), Selection=board.Selected,
+                Area=region, Alternatives=options, Index=optionIndex, Masks=cover.Areas });
+        }
+
+        private void BeginFind()
+        {
+            masking=false;
+            finding=!finding;
+            RefreshMarks();
+        }
+
         private void ToggleArea()
         {
-            masking = false;
-            if (savedPicks == null)
+            if (!CanRestorePicks || finding)
             {
-                finding = !finding;
-                RefreshMarks();
+                BeginFind();
                 return;
             }
-            region = Rect.Empty;
-            options = null;
-            savedPicks.CopyTo(board.Picks, 0);
-            savedPicks = null;
-            board.Selected = savedSelection;
+            masking = false;
+            var saved=previousPicks[previousPicks.Count-1];
+            previousPicks.RemoveAt(previousPicks.Count-1);
+            region=saved.Area;
+            options=saved.Masks.SequenceEqual(cover.Areas) ? saved.Alternatives : null;
+            optionIndex=saved.Index;
+            saved.Frames.CopyTo(board.Picks,0);
+            board.Selected=saved.Selection;
             for (int i = 0; i < shots.Length; i++) PaintFrame(i);
             RefreshMarks();
-            Message(T("Restored your previous frames.", "已恢复框选前的画面。"));
+            Message(T("Restored your previous frames.", "已恢复之前选定的画面。"));
         }
 
         private void UseBox(Rect rect)
@@ -220,10 +249,11 @@ namespace CueReplay
                 finding = false;
                 try
                 {
-                    MouseBusy(() => options = Board.Alternatives(board.Frames.Select(f => cover.Signature(f, rect)).ToArray()));
+                    int[][] choices=null;
+                    MouseBusy(() => choices=Board.Alternatives(board.Frames.Select(f => cover.Signature(f,rect)).ToArray()));
+                    SavePicks();
+                    options=choices;
                     optionIndex = 0;
-                    savedPicks = (int[])board.Picks.Clone();
-                    savedSelection = board.Selected;
                     region = rect;
                     options[0].CopyTo(board.Picks,0);
                     board.Selected = 1;
@@ -243,10 +273,11 @@ namespace CueReplay
 
         private void Replace(Board fresh, bool demo)
         {
+            ResetIntake(fresh);
             if (focus) ReturnToEdit();
             ClearAnswer();
             cover.Reset();
-            savedPicks = null;
+            previousPicks.Clear();
             options = null;
             finding = false;
             region = Rect.Empty;
@@ -313,6 +344,12 @@ namespace CueReplay
         private void ScrubKey(object sender, KeyEventArgs e)
         {
             if (focus || e.Handled || Keyboard.Modifiers != ModifierKeys.None) return;
+            if (e.Key == Key.Space && sender == Find<Border>("Rail"))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) PlayFrames();
+                return;
+            }
             if (e.Key == Key.Left || e.Key == Key.Right)
             {
                 if (sender is Shot) Select(Array.IndexOf(shots, (Shot)sender));
@@ -391,18 +428,20 @@ namespace CueReplay
             UI.Visible(Find<StackPanel>("Transport"), !focus && board.Frames.Length > 3);
             UI.Visible(Find<DockPanel>("Tools"), any && !focus);
             UI.Visible(Btn("FindArea"), board.Frames.Length > 3);
-            UI.Visible(Btn("Alternative"), options != null && options.Length > 1 && !masking);
+            UI.Visible(Btn("Alternative"), options != null && options.Length > 1 && !masking && !finding);
+            UI.Visible(Btn("NewBox"),CanRestorePicks && !finding && !masking);
+            Glyph.Icon(Btn("NewBox"),"scan",T("Find a change in a new area   Ctrl+F","重新框选找变化   Ctrl+F"));
             if (options != null)
                 Btn("Alternative").Content = T("Next change  ", "换一个  ") + (optionIndex+1) + "/" + options.Length;
-            Btn("FindArea").Content = finding ? T("Cancel search", "取消框选") : savedPicks == null
-                ? T("Find a change", "框选找变化") : T("Undo search", "恢复原选帧");
+            Btn("FindArea").Content = finding ? T("Cancel search", "取消框选") : !CanRestorePicks
+                ? T("Find a change", "框选找变化") : T("Undo picks", "恢复原选帧");
             Btn("FindArea").Style = UI.Style(finding ? "Active" : "Plain");
-            Glyph.Set(Btn("FindArea"), savedPicks != null ? "undo" : "scan");
+            Glyph.Set(Btn("FindArea"), CanRestorePicks && !finding ? "undo" : "scan");
             Btn("FindArea").ToolTip = finding
                 ? T("Cancel drawing and keep your current frames. You can also press Esc.", "取消框选，保留当前画面。也可按 Esc。")
-                : savedPicks != null
-                ? T("Clear the amber outline and restore your original frames. Masks stay in place.",
-                    "移除黄框，恢复框选前的画面。已添加的黑色遮挡会保留。")
+                : CanRestorePicks
+                ? T("Return to your previous picks and restore the selected frame. Masks stay in place.",
+                    "恢复操作前的选帧和选中位置，保留黑色遮挡。")
                 : T("Drag around a small area to compare changes. An amber box leaves all details visible.",
                     "圈出一块想看的区域，按这里的变化重新选帧。黄框不会遮挡内容。");
             Btn("Undo").Content = T("Undo mask", "撤销遮挡");
@@ -414,7 +453,7 @@ namespace CueReplay
             for (int i = 0; i < shots.Length; ++i)
             {
                 bool chosen = !focus && i == board.Selected;
-                shots[i].SetState(chosen, masking, chosen ? verb : "", finding, focus || masking ? Rect.Empty : region);
+                shots[i].SetState(chosen, masking, chosen ? verb : "", finding, focus || masking || finding ? Rect.Empty : region);
                 UI.Visible(shots[i], expanded < 0 || expanded == i);
                 shots[i].ToolTip = finding ? T("Drag around the area to compare.", "拖动圈出要比较的区域。") : masking ? T("Drag to cover an area", "拖动框选遮挡区域") :
                     T("Double-click to zoom", "双击放大或还原");
@@ -435,7 +474,7 @@ namespace CueReplay
                 if (StaleFrame())
                     tip.Text = T("Last frame is stale or dark. Check the source before asking.", "最后画面已过期或过暗，请先检查来源。");
                 if (finding) tip.Text = T("Drag around a change on any frame.", "在任意画面拖动，圈出想比较的区域。");
-                else if (options != null && !masking) tip.Text = T("An amber outline compares frames without hiding details.",
+                else if (!region.IsEmpty && !masking) tip.Text = T("An amber outline compares frames without hiding details.",
                     "黄框只用来比较变化，隐私内容请用黑色遮挡。");
                 tip.ToolTip = tip.Text;
                 FitTools(Find<Grid>("Root").ActualWidth);
@@ -524,7 +563,9 @@ namespace CueReplay
             bool any = !board.Empty;
             UI.Visible(Label("SceneTitle"), true);
             Label("SceneTitle").Text = busy ? T("Buffering", "正在采样") : focus ? T("Clean view", "专注复盘") :
-                any ? T("Replay board", "复盘板") : T("New replay", "新建复盘");
+                !any ? T("New replay", "新建复盘") : sample ? T("Practice flight", "飞行示例") :
+                board.Video ? T("Video replay","视频复盘") : board.Imported ? T("Screenshots","截图复盘") :
+                T("Window replay","窗口复盘");
             UI.Visible(Find<Border>("SceneTag"), any || busy);
             if (busy)
             {
@@ -533,7 +574,7 @@ namespace CueReplay
                 Label("SceneInfo").Foreground = UI.Brush("Dim");
             }
             Btn("Compare").Content = T("Compare", "对比");
-            Btn("Compare").ToolTip = T("Compare two frames with a split or blend", "拖动分界线或叠影，对比两张画面");
+            Btn("Compare").ToolTip = T("Split, blend or highlight differences   Ctrl+D", "分屏、叠影或高亮差异   Ctrl+D");
             Btn("Extract").Content = T("Read text", "框选读字");
             Btn("Extract").ToolTip = T("Select, check and hear text with Windows OCR", "用 Windows 识别画面文字，校对后朗读");
             Glyph.Set(Btn("Compare"), "split");
@@ -543,21 +584,27 @@ namespace CueReplay
             UI.Visible(Find<Border>("InspectLine"), board.Picks.Length >= 2);
             Btn("Record").Content = busy ? T("Freeze now", "定格") : T("Choose window", "选取窗口");
             Glyph.Set(Btn("Record"), busy ? "stop" : "record");
-            Btn("Record").Style = UI.Style(busy ? "Stop" : any ? "Control" : "Primary");
-            Btn("Import").Content = T("MP4 or images", "视频或截图");
+            Btn("Record").Style = UI.Style(busy ? "Stop" : any ? "Plain" : "Primary");
+            Btn("Import").Content = T("Open", "打开");
+            Btn("Import").ToolTip = T("Open one MP4 or up to 12 screenshots   Ctrl+O", "打开一段 MP4 或 1–12 张截图   Ctrl+O");
+            Btn("Paste").Content = T("Paste", "粘贴");
+            Btn("Paste").ToolTip = T("Paste a screenshot or local files   Ctrl+V", "粘贴截图或本地文件   Ctrl+V");
             Glyph.Icon(Btn("Blank"), "clear", busy ? T("Discard the buffer", "放弃采样") : T("Clear board and reply", "清空复盘板和回答"));
             Btn("Return").Content = T("Back to editing", "返回编辑");
             Btn("Focus").Content = T("Clean view", "专注复盘");
-            Btn("Card").Content = T("Save PNG", "保存图片");
+            Btn("Card").Content = T("Mark & export", "标注与导出");
+            Btn("Card").ToolTip = T("Annotate, copy or save a PNG   Ctrl+S", "给复盘图或单帧加标注、复制或保存 PNG   Ctrl+S");
             Btn("LoadDemo").Content = T("Try the example", "载入示例");
             Glyph.Icon(Btn("Back"), "left", T("Previous frame", "上一帧"));
             Glyph.Icon(Btn("Next"), "right", T("Next frame", "下一帧"));
+            Glyph.Icon(Btn("PlayFrames"), "play", T("Play sampled frames   Space on timeline", "回放采样画面   时间轴上按空格"));
             AutomationProperties.SetName(Btn("Back"), (string)Btn("Back").ToolTip);
             AutomationProperties.SetName(Btn("Next"), (string)Btn("Next").ToolTip);
             AutomationProperties.SetName(Find<Border>("Rail"), T("Select a frame with left and right", "左右键选择画面"));
             UI.Visible(Btn("Record"), !focus);
             UI.Visible(Btn("Blank"), !focus && (any || busy));
             UI.Visible(Btn("Import"), !focus && !busy);
+            UI.Visible(Btn("Paste"), !focus && !busy);
             UI.Visible(Btn("Return"), focus);
             UI.Visible(Find<DockPanel>("ModePanel"), any && !focus);
             UI.Visible(Label("Brief"), any && focus && expanded < 0);
@@ -571,11 +618,11 @@ namespace CueReplay
             if (!any)
             {
                 Label("EmptyTitle").Text = busy ? T("Return to the selected window", "切回选中的窗口") :
-                    T("Get one line of advice", "让一句回答留在手边");
+                    T("Drop a video or screenshots here", "把视频或截图拖到这里");
                 Label("EmptyText").Text = busy ? T("Only the most recent 12 seconds stay in memory. Capture ends after 10 minutes.",
                     "只在内存里滚动保留最近 12 秒。10 分钟后停止采样。") :
-                    T("Open the floating bar for a spoken reply. To review a moment, choose a window, MP4 or screenshots.",
-                      "打开悬浮朗读条，听一句回答。想复盘时，可以选取窗口、MP4 或截图。");
+                    T("Drop one MP4 or up to 12 PNG or JPEG images. Press Ctrl+V to paste a screenshot.",
+                      "支持 1 段 MP4 或 1–12 张 PNG、JPEG 图片。也可以按 Ctrl+V 粘贴截图。");
             }
             RefreshMarks();
             Ticks();
@@ -610,8 +657,8 @@ namespace CueReplay
         {
             normal = focus ? T("Open Skydive, ask about the images, then select Stop there. Esc returns to editing.",
                 "请自行打开 Skydive，询问画面，结束后在其中点停止。Esc 返回编辑。") :
-                sample && answer.Text == Cue(prefs.Chinese) ? T("Sample reply. Type your own or press Enter to read it aloud.",
-                    "这是预写的示例回答。可以直接修改，按 Enter 朗读。") :
+                sample && answer.Text == Cue(prefs.Chinese) ? T("Sample reply. Drop an MP4 or screenshots here to review your own.",
+                    "这是预写的示例回答。拖入 MP4 或截图，开始自己的复盘。") :
                 T("Enter reads the answer. Open Settings to set up a voice shortcut.", "Enter 朗读回答。在设置中可配置朗读快捷键。");
             if (capture != null) normal = T("Only your chosen window is buffered. No audio is captured.", "仅采样你选择的窗口，不录音。");
             if (captureError != "") normal = captureError;

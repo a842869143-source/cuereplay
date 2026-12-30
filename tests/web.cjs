@@ -45,7 +45,20 @@ async function check() {
     const at = selector => page.locator(selector);
     const click = id => at('#'+id).click();
     const snap = name => page.screenshot({path:path.join(out, name+'.png')});
-    const widths = [1440,1280,1121,1120,1081,1024,961,960,901,900,820,768,691,690,575,420,396,390,360,351,320];
+    const widths = [1440,1280,1141,1121,1120,1081,1024,987,986,961,960,901,900,820,816,815,768,691,690,575,541,540,449,448,420,396,390,360,351,320];
+    const toolbar = async (w,h,context) => {
+      await page.setViewportSize({width:w,height:h});
+      const issues = await page.evaluate(() => {
+        const selectors = '.cap,.compare-tools,#pairs,#effects,.share,.readout,#threshold,#localDesk,.sources,.local-top,.slot,.deck button,.tour-tabs,.tour-tabs button,#tour-image';
+        const overflow = [...document.querySelectorAll(selectors)].filter(node => {
+          const r = node.getBoundingClientRect();
+          return r.width && (node.scrollWidth > node.clientWidth+1 || r.left < 0 || r.right > innerWidth+1);
+        }).map(n => n.id || n.className);
+        if (document.documentElement.scrollWidth > innerWidth) overflow.push('page');
+        return overflow;
+      });
+      assert.deepEqual(issues,[],context+' controls fit at '+w+' × '+h);
+    };
     const layout = async (w,h) => {
       await page.setViewportSize({width:w,height:h});
       assert(await page.evaluate(() => {
@@ -64,6 +77,8 @@ async function check() {
     };
     await page.goto(base + '?lang=zh',{waitUntil:'load'});
     assert.equal(await at('html').getAttribute('lang'), 'zh-CN');
+    const ids = await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));
+    assert.equal(new Set(ids).size,ids.length,'HTML anchors, controls and SVG symbols have unique ids');
     const distinctGlyphs = await page.evaluate(async () => {
       await document.fonts.ready;
       const canvas = document.createElement('canvas');
@@ -98,6 +113,24 @@ async function check() {
     await click('theme');
     assert.equal(await at('html').getAttribute('data-theme'),'light');
     assert.equal(daylight,await artwork());
+    assert(await at('#tour-image [data-panel="play"] .zh-pic').isVisible());
+    await click('tour-play');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await at('#tour-mark').getAttribute('aria-pressed'),'true');
+    assert(await at('#tour-image [data-panel="mark"] .zh-pic').isVisible());
+    await click('tour-image');
+    assert(await at('#tour-zoom img').isVisible());
+    await page.keyboard.press('Escape');
+    await at('#tour-zoom').waitFor({state:'hidden'});
+    await click('tour-read');
+    assert(await at('#tour-image .zh-shot').isVisible());
+    await click('language');
+    assert(await at('#tour-image .en-shot').isVisible());
+    await click('tour-image');
+    assert.equal(await at('#tour-zoom img').getAttribute('alt'),await at('.en-shot').getAttribute('alt'));
+    await click('tour-close');
+    await click('tour-play');
+    await click('language');
     await click('launch');
     assert(await at('#start').isVisible());
     await page.keyboard.press('Escape');
@@ -305,14 +338,264 @@ async function check() {
     assert.equal(await at('#divider').inputValue(),'50');
     await page.goto(base+'?lang=en&compare=XX',{waitUntil:'load'});
     assert(await at('#film').isVisible() && !await at('#duo').isVisible());
+    // A link names a sample pair and a sensitivity threshold, never an image path.
+    await page.goto(base+'?lang=en&compare=AC&mode=diff&unused=private',{waitUntil:'load'});
+    assert.equal(await at('#diff').getAttribute('aria-pressed'),'true');
+    assert.equal(await at('#divider').inputValue(),'12');
+    assert(await at('#threshold').isVisible());
+    assert(await at('#difference').evaluate(c=>c.width===1440 && c.height===810));
+    await at('#divider').press('ArrowLeft');
+    await click('share');
+    assert.equal(await page.evaluate(()=>window.copied),
+      'https://a842869143-source.github.io/cuereplay/?lang=en&compare=AC&mode=diff&at=11');
+    for (const locale of ['en','zh']) {
+      if (locale === 'zh') await click('language');
+      for (const width of widths) await toolbar(width,720,locale+' diff');
+    }
+    await toolbar(1280,720,'short screen');
+    await at('.deck').evaluate(e=>e.scrollIntoView({block:'start'}));
+    await snap('difference-zh');
+    await click('split');
+    assert.equal(await at('#divider').inputValue(),'50');
+    await click('diff');
+    assert.equal(await at('#divider').inputValue(),'11');
+    await page.goto(base+'?lang=zh&compare=AB&mode=diff&at=98',{waitUntil:'load'});
+    assert.equal(await at('#divider').inputValue(),'98');
+    await at('#line').fill('private sample response');
+    await click('localOpen');
+    assert(await at('#localDesk').isVisible() && await at('#duo').isHidden());
+    assert(await at('.reply').isHidden() && await at('#share').isHidden());
+    await page.keyboard.press('Escape');
+    assert(await at('#duo').isVisible() && await at('#threshold').isVisible());
+    assert.equal(await at('#divider').inputValue(),'98');
+    assert.equal(await at('#line').inputValue(),'private sample response');
+
+    await page.goto(base+'?lang=en&local=1&play=1&compare=AB&unused=private',{waitUntil:'load'});
+    assert(await at('#localDesk').isVisible());
+    assert(await at('#field').isHidden() && await at('#film').isHidden());
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'slotA');
+    if (!base.startsWith('file:')) assert.equal(new URL(page.url()).search,'?lang=en&local=1');
+    await snap('local-open-en');
+    // Generated images include two changes just below/above the default
+    // threshold (30 vs 31 on a single channel), a neutral swatch and alpha.
+    const makePng = async (variant,w=960,h=540) => Buffer.from(await page.evaluate(([variant,w,h])=>{
+      const c = document.createElement('canvas');
+      c.width=w; c.height=h;
+      const p=c.getContext('2d');
+      p.fillStyle='#000'; p.fillRect(0,0,w,h);
+      if (variant===1) {
+        p.fillStyle='rgb(30,0,0)'; p.fillRect(180,0,180,h);
+        p.fillStyle='rgb(31,0,0)'; p.fillRect(360,0,180,h);
+      }
+      p.fillStyle='#808080'; p.fillRect(540,0,180,h);
+      p.clearRect(720,0,180,h);
+      if (variant===2) { p.fillStyle='#fff'; p.fillRect(0,0,w,h); }
+      return c.toDataURL('image/png').split(',')[1];
+    },[variant,w,h]),'base64');
+    const file = (buffer,name='private-1.png') => ({name, mimeType:'image/png',buffer});
+    const files = [file(await makePng(0)),file(await makePng(1),'private-2.png')];
+    const pixel = (id,x,y) => at('#'+id).evaluate((c,[x,y])=>
+      Array.from(c.getContext('2d').getImageData(x,y,1,1).data),[x,y]);
+    const settled = () => page.waitForFunction(()=>{
+      const hint = document.querySelector('#importStatus');
+      return hint.hidden || hint.classList.contains('error') || /other image|再选一张/.test(hint.textContent);
+    },null,{timeout:4500});
+    const select = async (id,values) => {
+      await at('#file'+id).setInputFiles(values);
+      await settled();
+    };
+    const drop = async (id,kind) => {
+      await at('#slot'+id).evaluate((slot,kind)=>{
+        const transfer = new DataTransfer();
+        const file = new File([new Uint8Array(kind==='huge' ? 20*1024*1024+1 : 12)],'drop.png',{type:'image/png'});
+        for(let i=0;i<(kind==='many' ? 3 : 1);i++) transfer.items.add(file);
+        for(const type of ['dragover','drop']) {
+          const e=new DragEvent(type,{dataTransfer:transfer,bubbles:true,cancelable:true});
+          slot.dispatchEvent(e);
+          if(!e.defaultPrevented) throw Error('File would navigate the page');
+        }
+      },kind);
+      await settled();
+    };
+    const rejects = async (pattern) => {
+      assert.match(await at('#importStatus').textContent(),pattern);
+      assert(await at('#importStatus.error').isVisible());
+    };
+    await drop('A','many'); await rejects(/one or two/);
+    await drop('B','huge'); await rejects(/8192/);
+    const fake=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><text>Not a bitmap</text></svg>');
+    await select('A',file(fake)); await rejects(/still PNG/);
+    const enormous=Buffer.from(files[0].buffer);
+    enormous.writeUInt32BE(8193,16);
+    await select('A',file(enormous)); await rejects(/8192/);
+    enormous.writeUInt32BE(6000,16); enormous.writeUInt32BE(4001,20);
+    await select('A',file(enormous)); await rejects(/8192/);
+    const animated=Buffer.from(files[0].buffer);
+    animated.write('acTL',37);
+    await select('A',file(animated)); await rejects(/still PNG/);
+    assert(await at('#duo').isHidden());
+    await select('A',files[0]);
+    assert(await at('#duo').isHidden() && await at('#swap').isDisabled());
+    await select('B',files[1]);
+    assert(await at('#duo').isVisible() && await at('#swap').isEnabled());
+    assert(await at('#pairs').isHidden() && await at('#share').isHidden());
+    assert.equal(await at('#fileA').inputValue(),'');
+    assert.equal(await at('#fileB').inputValue(),'');
+    assert(!(await page.content()).includes('private-1.png'));
+    assert.deepEqual(await pixel('photoA',800,20),[10,13,17,255]);
+    await at('#divider').press('ArrowLeft');
+    assert.equal(await at('#divider').inputValue(),'49');
+    await click('blend'); await click('diff');
+    assert.equal(await at('#divider').inputValue(),'12');
+    assert.deepEqual(await pixel('difference',10,10),[0,0,0,255]);
+    assert.deepEqual(await pixel('difference',200,10),[0,0,0,255]);
+    assert.deepEqual(await pixel('difference',400,10),[255,162,48,255]);
+    assert.deepEqual(await pixel('difference',600,10),[24,32,41,255]);
+    await at('#divider').press('Home');
+    assert.deepEqual(await pixel('difference',200,10),[255,162,47,255]);
+    await at('#divider').press('End');
+    assert.deepEqual(await pixel('difference',400,10),[0,0,0,255]);
+    await at('#divider').dblclick();
+    assert.equal(await at('#divider').inputValue(),'12');
+    await click('split');
+    assert.equal(await at('#divider').inputValue(),'49');
+    await click('swap');
+    assert.deepEqual(await pixel('photoA',400,10),[31,0,0,255]);
+    await click('swap'); await click('diff');
+    const capture = page.waitForEvent('download',{timeout:5000});
+    await click('save');
+    const exportFile = await capture;
+    assert.equal(exportFile.suggestedFilename(),'CueReplay-AB.png');
+    const output = fs.readFileSync(await exportFile.path());
+    assert.equal(output.readUInt32BE(16),1008);
+    assert.equal(output.readUInt32BE(20),684);
+    assert(!output.includes('private-1.png'));
+    const savedPixel = await page.evaluate(async data=>{
+      const im = new Image();
+      im.src='data:image/png;base64,'+data;
+      await im.decode();
+      const c=document.createElement('canvas');
+      c.width=c.height=1;
+      const p=c.getContext('2d');
+      p.drawImage(im,-424,-82);
+      return Array.from(p.getImageData(0,0,1,1).data);
+    },output.toString('base64'));
+    assert.deepEqual(savedPixel,[255,162,48,255]);
+    // An invalid pair replacement must not replace even the first slot.
+    await select('A',[files[1],file(fake)]);
+    await rejects(/still PNG/);
+    assert.deepEqual(await pixel('photoA',400,10),[0,0,0,255]);
+    assert.deepEqual(await pixel('difference',400,10),[255,162,48,255]);
+    for (const locale of ['en','zh']) {
+      if (locale==='zh') await click('language');
+      for (const width of widths) await toolbar(width,844,locale+' local diff');
+    }
+    await select('B',[file(await makePng(2,540,960)),files[0]]);
+    assert.equal(await at('#diff').getAttribute('aria-pressed'),'true');
+    assert.match(await at('#adjust').textContent(),/居中/);
+    assert.deepEqual(await pixel('difference',0,0),[10,13,17,255]);
+    assert.deepEqual(await pixel('difference',480,480),[255,224,135,255]);
+    await at('#share').evaluate(button=>button.click());
+    assert.equal(await page.evaluate(()=>window.copied),undefined);
+    if (!base.startsWith('file:')) assert.equal(new URL(page.url()).search,'?lang=zh&local=1');
+    // Real JPEG and WebP files from the repository, delivered via picker and drop.
+    const art = name=>path.resolve(__dirname,'../docs/art',name);
+    await select('A',[art('f0.jpg'),art('f7.jpg')]);
+    await toolbar(390,844,'Chinese comparison');
+    await snap('local-diff-mobile-zh');
+    await click('tour-image');
+    await page.keyboard.press('Escape');
+    assert(await at('#tour-zoom').isHidden() && await at('#localDesk').isVisible(),'Escape closes screenshot without discarding local images');
+    await page.evaluate(data=>{
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],'private.webp',{type:'image/webp'}));
+      document.querySelector('#slotB').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));
+    },fs.readFileSync(art('read-en.webp')).toString('base64'));
+    await settled();
+    assert(await at('#importStatus').isHidden());
+    const sourceSize = await at('.en-shot').evaluate(im=>im.naturalWidth+' × '+im.naturalHeight);
+    assert((await at('#slotB').getAttribute('aria-label')).includes(sourceSize));
+    await click('leaveLocal');
+    assert(await at('#film').isVisible() && await at('#localDesk').isHidden());
+    assert(await page.evaluate(()=>['#photoA','#photoB','#difference','.slot canvas'].every(
+      sel=>[...document.querySelectorAll(sel)].every(canvas=>!canvas.width&&!canvas.height))));
+    // Simulate Clear while decode is outstanding, then start a fresh session.
+    await click('localOpen');
+    const delayDecode = () => page.evaluate(()=>{
+      window.finishRead=window.lateBitmap=null;
+      const original=window.createImageBitmap;
+      window.createImageBitmap = async blob => {
+        const bitmap = await original(blob);
+        await new Promise(resolve=>{window.finishRead=resolve;});
+        window.createImageBitmap=original;
+        window.lateBitmap=bitmap;
+        return bitmap;
+      };
+    });
+    await delayDecode();
+    await at('#fileA').setInputFiles(files);
+    await page.waitForFunction(()=>window.finishRead);
+    await page.keyboard.press('Escape');
+    await click('localOpen');
+    await page.evaluate(()=>window.finishRead());
+    await page.waitForFunction(()=>window.lateBitmap && !window.lateBitmap.width);
+    assert(await at('#duo').isHidden() && !await at('.slot.loaded').count());
+    await select('B',files);
+    assert(await at('#duo').isVisible());
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+    assert(await at('#duo').isHidden() && !await at('.slot.loaded').count());
+    assert.equal(await page.evaluate(()=>window.spoken),undefined);
+    await click('leaveLocal');
+    const dropImages = (id,items) => at('#'+id).evaluate((button,data)=>{
+      const transfer=new DataTransfer();
+      for(const encoded of data) {
+        transfer.items.add(new File([Uint8Array.from(atob(encoded),x=>x.charCodeAt(0))],'private.png',{type:'image/png'}));
+      }
+      for(const type of ['dragover','drop']) {
+        button.dispatchEvent(new DragEvent(type,{dataTransfer:transfer,bubbles:true,cancelable:true}));
+      }
+    },items.map(f=>f.buffer.toString('base64')));
+    await dropImages('localOpen',files);
+    await settled();
+    assert(await at('#localDesk').isVisible() && await at('#duo').isVisible());
+    assert.equal(await at('#split').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await pixel('photoB',400,10),[31,0,0,255]);
+    await click('leaveLocal');
+    // Automatic placement waits for prior decodes. An older read may finish
+    // after an invalid drop, but must not overwrite that more recent message.
+    await delayDecode();
+    await dropImages('localOpen',[files[0]]);
+    await page.waitForFunction(()=>window.finishRead);
+    await dropImages('localDesk',[files[1]]);
+    await dropImages('localDesk',[...files,files[1]]);
+    await page.evaluate(()=>window.finishRead());
+    await page.waitForFunction(()=>!document.querySelector('#swap').disabled,null,{timeout:4500});
+    assert(await at('#duo').isVisible());
+    await rejects(/一次请选择/);
+    assert.deepEqual(await pixel('photoA',400,10),[0,0,0,255]);
+    assert.deepEqual(await pixel('photoB',400,10),[31,0,0,255]);
+    await click('leaveLocal');
+    await delayDecode();
+    await dropImages('localOpen',[files[0]]);
+    await page.waitForFunction(()=>window.finishRead);
+    await dropImages('slotA',[files[1]]);
+    await page.evaluate(()=>window.finishRead());
+    await settled();
+    assert(await at('#duo').isHidden() && await at('#slotA.loaded').isVisible());
+    await select('B',files[0]);
+    assert.deepEqual(await pixel('photoA',400,10),[31,0,0,255]);
+    await click('leaveLocal');
+    await click('duoToggle');
+    assert(await at('#share').isVisible());
     assert.deepEqual(problems,[]);
+    console.log('PASS diff thresholds, pixel colors, letterboxing, local selection, file limits, swap, failed replacement, stale decode, private URLs and exported PNG pixels');
     console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel, linked frames, flight entry, split, blend, private PNG and comparison links');
   } finally { await browser.close(); }
 }
 function siteAsset(url) {
   const file = new URL(url,'http://localhost').pathname.slice(1) || 'index.html';
   const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
-  if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|read-(en|zh)\.webp|horizon-(day|dusk)\.webp))$/.test(file)) {
+  if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|(read|playback|export)-(en|zh)\.webp|horizon-(day|dusk)\.webp))$/.test(file)) {
     return {status:404,body:''};
   }
   return {status:200,contentType:mime[file.split('.').pop()],body:fs.readFileSync(path.resolve(__dirname,'../docs',file))};

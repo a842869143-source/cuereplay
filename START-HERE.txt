@@ -1,35 +1,49 @@
-听招 CueReplay 0.3.0   |   Windows x64   |   中文 / English
+听招 CueReplay 0.4.0   |   Windows x64   |   中文 / English
 
-先试一次，不用登录
-1. 运行 CueReplay.exe。打开时只有原创示例，不会自动捕获屏幕。点「朗读」试听。右上角的太阳或月亮可切换深浅色，设置会在本机记住。
-2. 在浏览器里打开同目录的 CueReplay-Practice.html。点「试飞 6 秒」，先不操作，看看哪一帧开始出错。再飞一次，门环变黄时按住左方向键。
-3. 想用自己的画面，可以导入本机 MP4 或截图。也可以在听招里选取练习网页的窗口，点「开始采样」，飞完按 Ctrl+Alt+F9 定格。
-4. 在时间轴上悬停预览，再选 A、B 或 C，拖动或按左右方向键换帧。错过小提示时，点「框选找变化」，用黄框圈住提示的位置。要遮挡隐私，请另用「遮挡」画黑框，逐帧确认。复盘板的「保存图片」默认只附问题，勾选后才附带回答。
-5. 点「对比」，在 A/B、B/C、A/C 之间切换。拖动分界线或切到「叠影」。滚轮放大，右键拖动平移，按 0 还原。保存对比图前检查预览。
-6. 点「框选读字」，选 C，语言选 English (US)，框住右侧的 Gate missed。校对后可用「替换并朗读」。识别依赖 Windows 已安装的 OCR 语言，朗读依赖本机语音。
+先看两张截图
+1. 运行 CueReplay.exe。启动时显示内置飞行示例，不会自动采样。按 Ctrl+K 查找操作，中文和英文都能搜。
+2. 直接拖入两张 PNG 或 JPEG。也可以在复盘板按 Ctrl+V 粘贴第一张截图，再粘贴第二张，选「追加到末尾」。在回答框里 Ctrl+V 只粘贴文字。
+3. 点「对比」或按 Ctrl+D。拖分界线看前后，切到「差异」，调低阈值可看到更小的色差。滚轮放大，右键拖动平移，按 0 还原。
+4. 要隐藏隐私，请先回到复盘板，点「遮挡」画黑框，逐帧检查。黄框只查找变化。
+5. 按 Ctrl+S 打开「标注与导出」。从复盘板进入可选复盘图或单帧，从对比进入可标注当前对比图。复盘图默认附问题，勾选后才换成回答。
+   按 1 画箭头，2 画矩形，3 加序号，4 只遮盖当前导出图。Ctrl+Z 撤销，Ctrl+Y 重做。
+   确认图片后按 Ctrl+C 复制或再按 Ctrl+S 保存 PNG。请用新文件名，不会覆盖已有文件。退出前请分别导出各张图，未导出的标注会提醒你确认。
 
-让 Skydive 参与
-先收起所有显示器上的隐私内容。选择一个问题并点「复制给 Skydive」。如果中文输入显示异常，选「复制英文提问 · 中文回答」。自己打开 ChatGPT 里的 Skydive，粘贴并核对问题后再提交。也可在「专注复盘」里口述请求，明确只在听招回答框写一句话并按 Enter。必要时自己填入。听招不会读取聊天或替你发送问题。
+找回一闪而过的提示
+• 按 Ctrl+O 打开一段本机 MP4，最长 5 分钟、最大 1 GiB。也可先选取窗口并开始采样，再按 Ctrl+Alt+F9 定格最近 12 秒。
+• 超过三帧时，选 A、B 或 C，拖动时间轴微调。按 Ctrl+F 圈出提示的位置。有其他候选时，点「换一个」。
+• 聚焦时间轴按空格打开静音回放。用空格暂停，I 和 O 设置区间，L 切换循环。按 P 跳到区间内变化最大的位置。已框选时，按 Z 切换局部和全图。区间至少三帧且光标在其中时，可点「取相邻三帧」带回复盘板。
+• 按 Ctrl+R 框选读字。内置示例选 C 和 English (US)，圈住右侧的 Gate missed。校对后按 Ctrl+Shift+C 复制选中段落或全部文字，也可点「替换并朗读」。识别和朗读分别需要 Windows 本机 OCR 语言和语音。
+• 在浏览器打开 CueReplay-Practice.html，可离线对比两张静态 PNG、JPEG 或 WebP，也可以试飞 6 秒。门环变黄时按住左方向键。示例回答为预写内容。
 
-Ctrl+Alt+F8    呼出悬浮朗读条，选中回答
-Ctrl+Alt+F9    定格或返回复盘板
-Ctrl+Alt+F10   重听、停止朗读或取消等待
-
-如果检测到 Skydive 仍在用麦，最多等待 30 秒。戴耳机后可选「立即播放」。在 Skydive 内自己点停止或静音，用麦状态和提醒不能确认是否仍在监听或消耗额度。仅在允许采样的应用中使用。
+语音和 Skydive
+Ctrl+Alt+F8 打开悬浮朗读条，输入一句话按 Enter。Ctrl+Alt+F10 重听、停止或取消等待。
+需要 AI 提示时，先收起所有屏幕上的隐私内容。点「复制给 Skydive」，自行打开 ChatGPT 里的 Skydive，粘贴并核对问题后提交。中文显示异常可选「复制英文提问 · 中文回答」。自动填框尚未实测，可以手动粘贴回答。
+检测到用麦时朗读最多等待 30 秒。戴耳机可选「立即播放」。请自行在 Skydive 内停止或静音。提醒无法验证用量或结束会话，仅在允许采样的应用中使用。
 
 English
 
-1. Run CueReplay.exe and try Read aloud on the built-in example. No capture starts on launch. Use the sun or moon in the toolbar to switch themes. Your choice is saved locally.
-2. Open CueReplay-Practice.html in a browser. Try the gate without steering. Try again and hold Left when the gate turns amber. The replies are prewritten.
-3. Import a local MP4, JPEG or PNG. Or choose the practice window, start buffering, fly and press Ctrl+Alt+F9. Hover over the filmstrip to preview a frame. Select A, B or C, then scrub or press the arrow keys. To find a missed alert, click Find a change and draw around its location. Use a separate black mask to cover private details. The board PNG includes the question unless you opt into including the reply.
-4. Choose Compare. Switch pairs and drag the split or blend. Scroll to zoom, right-drag to pan and press 0 to reset. Check the preview before saving the comparison PNG.
-5. Open Read text. Pick C and English (US), then draw around Gate missed on the right. Check the result before choosing Replace & speak. This uses your installed Windows OCR packs and local voices.
-6. Close sensitive material on all displays. Copy a question and start Skydive in ChatGPT yourself. Paste it, check it and send it. Ask Skydive to put one short answer in CueReplay and press Enter. You can also type or paste the answer yourself. End the task in Skydive when done.
+Compare screenshots
+1. Run CueReplay.exe. It opens a sample, with no capture on launch. Ctrl+K finds actions in English or Chinese.
+2. Drop two PNG or JPEG images. Alternatively paste one screenshot on the board with Ctrl+V, paste the next and choose Add to end. In the answer field, Ctrl+V pastes text.
+3. Press Ctrl+D. Drag the split, or choose Difference and lower the threshold to reveal smaller color changes. Scroll to zoom, right-drag to pan and press 0 to reset.
+4. To hide private details, go back to the board and draw a black Mask. Check every frame. An amber search box hides nothing.
+5. Press Ctrl+S to open Mark & export. Choose a review card or single frame from the board, or open the current comparison from Compare. The card includes your question unless you opt into showing the reply.
+   Press 1 for an arrow, 2 for a box, 3 for a number or 4 to cover only this export. Ctrl+Z undoes, Ctrl+Y redoes.
+   Check the preview. Press Ctrl+C to copy or Ctrl+S again to save a PNG. Use a new filename. Existing files stay unchanged. Export each image before leaving. Unsaved marks trigger a confirmation.
 
-Ctrl+Alt+F8 opens the voice bar. Ctrl+Alt+F9 freezes or returns to the board. Ctrl+Alt+F10 repeats or cancels speech. Press Esc to hide the bar.
+Find a missed cue
+• Ctrl+O opens one local MP4 up to 5 minutes and 1 GiB. Or choose a window and start buffering before the event. Ctrl+Alt+F9 freezes up to 12 seconds of stills.
+• With more than three frames, select A, B or C and scrub. Ctrl+F lets you outline the area to check. Try Next change if available.
+• Press Space on the timeline to play sampled frames without audio. Space pauses, I and O set the range, L toggles Loop. Press P to jump to the biggest change. With a search box, Z toggles the enlarged area. Keep the cursor inside a range of at least three frames and choose Use 3 frames.
+• Ctrl+R opens Read text. In the example, pick C and English (US). Draw around Gate missed on the right. Check the text. Ctrl+Shift+C copies the selection or all text. Replace & speak uses Windows OCR and a local voice.
+• Open CueReplay-Practice.html in a browser to compare two still PNG, JPEG or WebP images offline. Or try the six-second flight. Hold Left as the ring turns amber. The tips are prewritten.
 
-Windows mic status is a hint. Playback can wait up to 30 seconds. Choose Play now with headphones. Reminders cannot mute Skydive, stop tasks or measure usage. Use only where capture is allowed.
+Voice and Skydive
+Ctrl+Alt+F8 opens the voice bar. Type a sentence and press Enter. Ctrl+Alt+F10 repeats or cancels speech.
+For AI help, close private content on all displays. Choose Copy for Skydive. Start Skydive in ChatGPT yourself. Paste, check and submit your question. Live answer entry is unverified. You can paste the reply yourself.
+Speech may wait up to 30 seconds for mic release. Use Play now with headphones. Stop or mute Skydive yourself. Reminders cannot verify usage or end a session. Use only where capture is permitted.
 
-Portable unsigned build. Windows 11 x64 with .NET Framework 4.8 recommended. Independent open source project. No affiliation with OpenAI. Skydive availability and usage terms are separate.
-
+推荐 Windows 11 x64 和 .NET Framework 4.8。程序未签名。听招是独立开源项目，与 OpenAI 无隶属关系。
+Portable unsigned build. Windows 11 x64 with .NET Framework 4.8 recommended. Independent project with no affiliation to OpenAI.
 https://github.com/a842869143-source/cuereplay

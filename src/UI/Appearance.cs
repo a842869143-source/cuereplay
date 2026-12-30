@@ -13,10 +13,10 @@ namespace CueReplay
     {
         // Reference the same keys in XAML and in the code-built frame and dialogue controls.
         private static readonly Dictionary<string, string> daylight = new Dictionary<string, string> {
-            { "Paper", "#F5F6F8" }, { "Chrome", "#FDFDFE" }, { "Console", "#FFFFFF" },
-            { "Field", "#F7F8FA" }, { "Raised", "#E8ECF1" }, { "Edge", "#CDD3DC" },
-            { "Rule", "#DDE1E7" }, { "Harbor", "#181D27" }, { "Muted", "#383F4C" },
-            { "Dim", "#555F70" }, { "Accent", "#864704" }, { "AccentWash", "#FFF0D6" },
+            { "Paper", "#F4F6FA" }, { "Chrome", "#FDFDFE" }, { "Console", "#FFFFFF" },
+            { "Field", "#F5F7FB" }, { "Raised", "#E6EBF3" }, { "Edge", "#C8D2DF" },
+            { "Rule", "#D9E0E9" }, { "Harbor", "#152032" }, { "Muted", "#383F4C" },
+            { "Dim", "#506076" }, { "Accent", "#864704" }, { "AccentWash", "#FFF0D6" },
             { "AccentBorder", "#BB6A0D" }, { "Hover", "#110D213D" }, { "Press", "#1E0D213D" },
             { "DangerText", "#A42B2F" }, { "FocusInk", "#205FB1" }
         };
@@ -47,7 +47,7 @@ namespace CueReplay
             var hwnd = new WindowInteropHelper(window).Handle;
             if (hwnd == IntPtr.Zero) return;
             int dark = light ? 0 : 1;
-            int rgb = light ? 0xFEFDFD : 0x231E1B;
+            int rgb = light ? 0xFEFDFD : 0x292019;
             try
             {
                 if (DwmSetWindowAttribute(hwnd, 20, ref dark, 4) != 0)
@@ -63,6 +63,22 @@ namespace CueReplay
     internal static class Glyph
     {
         private static readonly Dictionary<string, string> paths = new Dictionary<string, string> {
+            { "activity", "M3,19 H21 M5,15 V11 M10,15 V4 M15,15 V8 M20,15 V12" },
+            { "play", "M6,4 Q6,2 8,3.2 L20,11 Q21.5,12 20,13 L8,20.8 Q6,22 6,20 Z" },
+            { "pause", "M7,4 H9 V20 H7 Z M15,4 H17 V20 H15 Z" },
+            { "start", "M17,4 H10 V20 H17 M5,12 H13" },
+            { "end", "M7,4 H14 V20 H7 M11,12 H19" },
+            { "diff", "M4,3.5 H11 V20.5 H4 Q2,20.5 2,18.5 V5.5 Q2,3.5 4,3.5 Z M15,3.5 H20 Q22,3.5 22,5.5 V8 M22,16 V18.5 Q22,20.5 20,20.5 H15 M15,12 H21 M18,9 V15 M4.5,12 H8.5" },
+            { "paste", "M8,5 H6 Q4,5 4,7 V19 Q4,21 6,21 H18 Q20,21 20,19 V7 Q20,5 18,5 H16 M9,3 H15 Q16,3 16,4 V7 H8 V4 Q8,3 9,3 Z M8,12 H16 M8,16 H13" },
+            { "search", "M17,10.5 A6.75,6.75 0 1 1 3.5,10.5 A6.75,6.75 0 1 1 17,10.5 M15.25,15.25 L21,21" },
+            { "annotate", "M14,5.5 L18.5,10 M4,20 L5,15 16.5,3.5 Q18,2 19.5,3.5 L21,5 Q22.5,6.5 21,8 L9,19 Z M13,20 H21" },
+            { "arrow", "M4,20 L19,5 M8.5,5 H19 V15.5" },
+            { "rect", "M5,4 H19 Q21,4 21,6 V18 Q21,20 19,20 H5 Q3,20 3,18 V6 Q3,4 5,4 Z" },
+            { "step", "M21,12 A9,9 0 1 0 3,12 A9,9 0 1 0 21,12 M9.5,10 L12.5,7.5 V16.5 M10,16.5 H15" },
+            { "redo", "M16,4 L21,9 L16,14 M20,9 H10 A6,5.5 0 0 0 10,20 H14" },
+            { "image", "M5,4 H19 Q21,4 21,6 V18 Q21,20 19,20 H5 Q3,20 3,18 V6 Q3,4 5,4 Z M3,17 L9,11 L15,17 M13,15 L16,12 L21,17 M16.5,8 A1.5,1.5 0 1 0 13.5,8 A1.5,1.5 0 1 0 16.5,8" },
+            { "keys", "M4,5 H20 Q22,5 22,7 V17 Q22,19 20,19 H4 Q2,19 2,17 V7 Q2,5 4,5 Z M6,9 H6.5 M10,9 H10.5 M14,9 H14.5 M18,9 H18.5 M6,12 H6.5 M10,12 H10.5 M14,12 H14.5 M18,12 H18.5 M8,15.5 H16" },
+            { "flash", "M14,2 L4,14 H11 L10,22 L20,10 H13 Z" },
             { "clock", "M21,12 A9,9 0 1 1 3,12 A9,9 0 1 1 21,12 M12,7 V12 L15.5,14" },
             { "sun", "M16,12 A4,4 0 1 1 8,12 A4,4 0 1 1 16,12 M12,2 V4 M12,20 V22 M2,12 H4 M20,12 H22 M5,5 L6.5,6.5 M17.5,17.5 L19,19 M5,19 L6.5,17.5 M17.5,6.5 L19,5" },
             { "moon", "M20.5,14 A8.8,8.8 0 0 1 9.7,3 A9,9 0 1 0 20.5,14 Z" },

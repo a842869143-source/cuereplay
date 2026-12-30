@@ -2,23 +2,23 @@
 name: "CueReplay"
 description: "Local frame review and spoken replies on Windows."
 colors:
-  amber: "#FFCA76"
+  amber: "#FFCC76"
   on-amber: "#281B08"
   danger: "#B83239"
   focus-ink: "#9CCAFF"
-  paper: "#14161A"
-  chrome: "#1B1E23"
-  field: "#101216"
-  raised: "#292D34"
-  edge: "#393E47"
-  rule: "#30343B"
-  harbor: "#F4F5F8"
-  muted: "#C4CAD3"
-  dim: "#A0A9B7"
-  stage: "#090B0F"
-  daylight-paper: "#F5F6F8"
+  paper: "#10151C"
+  chrome: "#192029"
+  field: "#0C1118"
+  raised: "#262F3B"
+  edge: "#384454"
+  rule: "#2C3642"
+  harbor: "#F4F7FB"
+  muted: "#C5CFDE"
+  dim: "#A5B3C6"
+  stage: "#070C12"
+  daylight-paper: "#F4F6FA"
   daylight-chrome: "#FDFDFE"
-  daylight-harbor: "#181D27"
+  daylight-harbor: "#152032"
   daylight-accent: "#864704"
   daylight-accent-border: "#BB6A0D"
   daylight-focus-ink: "#205FB1"
@@ -99,9 +99,13 @@ Keep A, B and C in one row and preserve the aspect ratio of each image. [FitCont
 Use the hand-drawn paths in `Glyph`. Buttons scale a 24-unit drawing to 17 units with round line caps. Use `Glyph.Icon` for a localized tooltip and automation name. Give secondary buttons muted labels and preserve the blue keyboard focus ring.
 
 ## Components
+- **Command search.** Keep the magnifier within the header. Collapse the label below 904 units. Use short names and show only actions available in the current context. The shortcut label belongs beside the action.
 - **Timeline.** Show the strip when editing more than three frames. Space samples by index and label them with recorded times. Hover to preview a sample. Drag to change the selected frame.
+- **Playback.** Use white for the playhead and amber edges for the inclusive range. Show a bar for each transition, anchored to the later sample. Reserve amber for the largest eligible change. Supply a text action and a keyboard equivalent.
 - **Compare.** Use one centered view for both frames. Keep the divider and timestamps at screen size while zooming. The left frame owns the displayed percentage. In blend mode the number controls opacity. Exports put timestamps outside the image and leave the draggable handle out.
-- **Read text.** Keep the image visible above the language, correction field and two explicit actions. The amber box marks a crop. A black mask is already baked into its pixels. Use the existing voice settings and retain the original reply until the user accepts.
+- **Read text.** Keep the image visible above the language, correction field and explicit copy, replace and speech actions. The amber box marks a crop. A black mask is already baked into its pixels. Use the existing voice settings and retain the original reply until the user accepts.
+- **Difference.** Use the same threshold on both surfaces. Amber shows differences. Masked areas remain black. Leave letterbox bars out of the comparison.
+- **Mark and export.** Draw in export pixels. Amber, aqua and coral identify user marks. Covers are opaque black. Preview, copy and save the same flattened image. Each format keeps its own history.
 - **Dialogs.** Keep the title and action row visible as the body scrolls. Separate the footer with a thin divider.
 - **Voice.** Keep Read aloud beside the reply. Press Enter to start. The button says Play now while waiting for microphone release. During speech, it turns red and says Stop.
 - **Find a change.** The amber outline marks the area to compare. Keep this reminder in the heading even when the toolbar hint no longer fits.

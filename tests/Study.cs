@@ -39,10 +39,47 @@ namespace CueReplay
                     g.FillRectangle(colors[index/8],185,3,53,30);
                     g.FillRectangle(Brushes.Black,185,23,9+index%8*6,6);
                 }
+                // Additional fixtures after adopting the brief-change heuristic.
+                // Success is not guaranteed. Include collisions and low contrast.
+                if (scenario >= 7 && scenario <= 9)
+                {
+                    g.FillRectangle(Brushes.DarkSlateGray, 184, 2, 53, 32);
+                    for (int x = 0; x < 4; ++x)
+                    {
+                        int level = (index*19 + x*73) % 130;
+                        using (var tile = new SolidBrush(Color.FromArgb(70+level, 75+level, 90+level)))
+                            g.FillRectangle(tile,185+x*11, 4+(index+x)%7, 7, 12);
+                    }
+                    if (index == 4 || index == 17 || index == 31)
+                        g.FillRectangle(Brushes.WhiteSmoke, 191, 6, 36, 16);
+                }
+                // Held out after the v0.4 suggestion rule and peak search were fixed.
+                // Smoothly changing color and an abrupt page change are confounders.
+                if (scenario == 10)
+                {
+                    int value=32+index*4;
+                    using (var shade=new SolidBrush(Color.FromArgb(value,value,value)))
+                        g.FillRectangle(shade,184,2,53,32);
+                    g.FillRectangle(Brushes.MidnightBlue,190,21,index%42+1,5);
+                }
+                if (scenario == 11)
+                {
+                    g.FillRectangle(index<21 ? Brushes.Navy : Brushes.Gainsboro,184,2,53,32);
+                    g.FillRectangle(index<21 ? Brushes.SlateGray : Brushes.DarkGray,188+index%15,8,14,15);
+                }
                 if (show)
                 {
                     if (scenario == 0) g.FillRectangle(Brushes.OrangeRed, 13, 12, 214, 116);
                     else if (scenario == 4) g.FillRectangle(Brushes.Coral, 141, 9, 8, 6);
+                    else if (scenario == 7) g.FillRectangle(Brushes.OrangeRed, 192, 8, 34, 17);
+                    else if (scenario == 8)
+                    {
+                        using (var ghost = new SolidBrush(Color.FromArgb(55, 255, 220, 95)))
+                            g.FillRectangle(ghost, 192, 8, 34, 17);
+                    }
+                    else if (scenario == 9) g.FillRectangle(Brushes.WhiteSmoke, 191, 6, 36, 16);
+                    else if (scenario == 10) g.FillRectangle(Brushes.MediumSeaGreen,194,9,21,10);
+                    else if (scenario == 11) g.FillRectangle(Brushes.OrangeRed,215,12,12,6);
                     else g.FillRectangle(Brushes.Gold, 192, 8, 34, 17);
                 }
                 return Frame.FromImage(image, index*250L);
@@ -69,8 +106,10 @@ namespace CueReplay
         public static void Run()
         {
             var labels = new[] {"large flash", "small banner", "banner + motion",
-                                "competing flash + motion", "tiny indicator", "same-area interference", "busy corner"};
-            Console.WriteLine("fixture | even | global | current | marked area | any suggestion | cases");
+                                "competing flash + motion", "tiny indicator", "same-area interference", "busy corner",
+                                "ticker + solid", "ticker + translucent", "ticker + lookalike",
+                                "fade and progress", "cut and small warning"};
+            Console.WriteLine("fixture | even | global | current | marked area | v0.3 any | v0.4 any | gained | lost | peak triplet | cases");
             for (int scenario=0; scenario<labels.Length; scenario++)
             {
                 var plain = Enumerable.Range(0,Count).Select(i => Picture(scenario,i,false)).ToArray();
@@ -79,7 +118,8 @@ namespace CueReplay
                 var region = scenario == 4 ? new Rect(.55,.02,.13,.13) : new Rect(.77,.02,.2,.19);
                 var normal = plain.Select(x=>mask.Signature(x,region)).ToArray();
                 var inside = changed.Select(x=>mask.Signature(x,region)).ToArray();
-                int even = 0, global = 0, current = 0, marked = 0, offered = 0, cases = 0;
+                int even = 0, global = 0, current = 0, marked = 0, offered = 0, cases = 0, previous = 0, gained = 0, lost = 0;
+                int peakHits=0;
                 foreach (int length in new[] {1,2,4})
                 for (int start=1; start+length<=Count-1; start++)
                 {
@@ -94,12 +134,33 @@ namespace CueReplay
                     Array.Copy(inside, start, local, start, length);
                     var suggestions = Board.Alternatives(local);
                     if (suggestions[0].Any(eventVisible)) marked++;
-                    if (suggestions.Any(set=>set.Any(eventVisible))) offered++;
+                    var baseline=Board.Alternatives(local, false);
+                    if (!suggestions[0].SequenceEqual(baseline[0]))
+                        throw new InvalidOperationException("The first suggestion changed");
+                    var activity=new FrameActivity(Count,true,i=>local[i]);
+                    int peak=activity.Largest(0,Count-1);
+                    if (peak>=0)
+                    {
+                        var playback=new FrameRun(Count);
+                        playback.Seek(peak);
+                        if (playback.Triplet().Any(eventVisible)) peakHits++;
+                    }
+                    bool oldHit = baseline.Any(set=>set.Any(eventVisible));
+                    bool newHit = suggestions.Any(set=>set.Any(eventVisible));
+                    if (oldHit) previous++;
+                    if (newHit) offered++;
+                    if (oldHit && !newHit) lost++;
+                    if (newHit && !oldHit) gained++;
+                    if (suggestions.Length > 3 || suggestions.Any(s => s[0] >= s[1] || s[1] >= s[2] || s[2] != Count-1))
+                        throw new InvalidOperationException("Unexpected suggestion bounds");
                     if (picks.Length != 3 || picks[0]>=picks[1] || picks[1]>=picks[2] || picks[2] != Count-1)
                         throw new InvalidOperationException("Lost frame ordering or final position");
                     cases++;
                 }
-                Console.WriteLine("{0} | {1} | {2} | {3} | {4} | {5} | {6}", labels[scenario],even,global,current,marked,offered,cases);
+                if (cases!=134 || previous+gained-lost!=offered || marked>offered)
+                    throw new InvalidOperationException("Inconsistent placement counts");
+                Console.WriteLine("{0} | {1} | {2} | {3} | {4} | {5} | {6} | {7} | {8} | {9} | {10}",
+                    labels[scenario],even,global,current,marked,previous,offered,gained,lost,peakHits,cases);
             }
         }
     }

@@ -1,32 +1,39 @@
 <p align="center">
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;compare=AB">
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;compare=AB&amp;mode=diff&amp;at=12">
     <picture>
       <source media="(max-width: 575px) and (prefers-color-scheme: dark)" srcset="docs/brand/compact-dusk.jpg">
       <source media="(max-width: 575px)" srcset="docs/brand/compact-day.jpg">
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cover-dusk.webp">
-      <img alt="CueReplay on Windows · Drag between frames or listen to selected text. Open the interactive comparison." src="docs/brand/cover-day.webp" width="100%">
+      <img alt="CueReplay for Windows. A marked frame and a difference view. Open the interactive example." src="docs/brand/cover-day.webp" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong>Replay the last 12 seconds on Windows.</strong> Find a change, hear a line or ask Skydive for a hint.
+  <strong>Catch a warning that flashed past.</strong> Compare two frames, mark what changed and hear a hint.
 </p>
 
 <p align="center">
-  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows.png" width="150" alt="Download CueReplay for Windows x64"></a>
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1"><img src="docs/brand/cta-flight.png" width="98" alt="Play the six-second flight"></a>
+  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows.png" width="140" alt="Download the Windows x64 ZIP"></a>
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;local=1"><img src="docs/brand/cta-compare.png" width="115" alt="Compare two of your own images locally in the browser"></a>
 </p>
 
 <p align="center">
   <a href="README.zh-CN.md"><b>简体中文</b></a> &nbsp;·&nbsp;
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1">Fly for 6 seconds</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp;
-  <a href="https://github.com/a842869143-source/cuereplay/releases/latest">Releases</a>
+  <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
 </p>
+
+## Already have two screenshots?
+
+[Open the browser comparison](https://a842869143-source.github.io/cuereplay/?lang=en&local=1) and drop them in. Drag the divider to check the before and after, then switch to **Difference**. Lower the threshold to reveal subtler changes.
+
+Your pictures stay in the page. Save a PNG if you need one. Share links are available only for the built-in example. [Formats, limits and privacy](docs/guide.md#compare-your-own-images)
 
 ## When should you turn?
 
-[Slide between A and B](https://a842869143-source.github.io/cuereplay/?lang=en&compare=AB) to see which side closes. Open a still below to check the timing.
+These are three stills from the practice flight. Open one to inspect it, or [slide between A and B](https://a842869143-source.github.io/cuereplay/?lang=en&compare=AB).
 
 <p align="center">
   <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;frame=A"><img src="docs/brand/frame-a.webp" width="32%" alt="Inspect A at −4.80 s. The blue gate is open."></a>
@@ -35,24 +42,35 @@
 </p>
 
 <details>
-<summary><b>See the clue and fly again</b></summary>
+<summary><b>Reveal the cue and try the flight</b></summary>
 
-**Frame B.** Two seconds before the finish, the rim turns amber and the shutter covers the right half. Follow the white arrows to the left.
+**Frame B, two seconds from the end.** The gate turns amber and the shutter covers the right half. Follow the white arrows to the left.
 
-[Try the flight](https://a842869143-source.github.io/cuereplay/?lang=en&play=1) with the arrow keys or a drag. Compare the three frames from your run and save a PNG. Only the built-in sample has a shareable link. The exercise runs without screen capture or Skydive.
+[Highlight the changes](https://a842869143-source.github.io/cuereplay/?lang=en&compare=AB&mode=diff&at=12) · [Blend B and C](https://a842869143-source.github.io/cuereplay/?lang=en&compare=BC&mode=blend&at=58)
+
+Use the arrow keys or drag to steer. At the end you get three frames from your own flight. The exercise uses prepared hints, needs no Skydive account and never captures your screen.
+
+<a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1"><img src="docs/brand/cta-flight.png" width="112" alt="Try the six-second flight"></a>
 
 </details>
 
-## Replay your own clips
+## Find that moment on Windows
 
-[Download the portable ZIP](https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip), extract it and run `CueReplay.exe`. Open an MP4, or choose one visible window to start keeping the last 12 seconds in memory.
+[Download the portable ZIP](https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip), extract it and run `CueReplay.exe`. It opens with the practice flight. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to look up an action by name or shortcut in English or Chinese.
 
-1. **Freeze** with <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F9</kbd>. Compare the lead-up, the change and the final frame.
-2. Choose **Find a change** and draw around the area you missed. Use **Next change** to cycle through up to three candidates. Scrub the strip to fine-tune your pick.
-3. **Compare** two frames. Drag the divider, or [blend B and C](https://a842869143-source.github.io/cuereplay/?lang=en&compare=BC&mode=blend&at=58). Scroll to zoom in together. A black mask covers private details in both views. Check every frame before sharing.
+1. **Get your frames.** Drop in an MP4 or a set of screenshots. Paste images with `Ctrl+V` outside the reply field. For a live window, start sampling first and press `Ctrl+Alt+F9` to freeze the last 12 seconds.
+2. **Narrow the search.** Press Play beside the timeline. Mark a range with `I` and `O`, then press `P` to pause at the biggest change. If a camera cut gets in the way, box the scoreboard or warning on the board and try again. Playback uses silent sampled stills.
+3. **Bring back three frames.** Choose **Use 3 frames** and press `Ctrl+D` to compare. Split, blend and difference views share the same zoom. Use **Undo picks** to restore your previous selection.
+
+<p align="center">
+  <a href="docs/images/playback-en.png"><img src="docs/art/playback-en.webp" width="49%" alt="Play a chosen range with bars showing how much each frame changed"></a>
+  <a href="docs/images/diff-en.png"><img src="docs/images/diff-en.png" width="49%" alt="The moving gate, arrows and jet stand out in amber"></a>
+</p>
+
+[Playback keys](docs/guide.md#play-sampled-frames) · [Find a brief warning](docs/guide.md#recover-a-brief-warning) · [Command search](docs/images/commands-en.png) · [Light theme](docs/images/board-light-en.png)
 
 <details>
-<summary><b>Watch the Windows walkthrough · find, zoom and compare</b></summary>
+<summary><b>Watch the Windows walkthrough, from the timeline to the difference view</b></summary>
 
 <p align="center">
   <a href="docs/brand/replay-en.gif">
@@ -67,15 +85,15 @@
 
 </details>
 
-## Read a message that disappeared
+## Point out the change
 
-In the Windows example, open **Read text** and pick **C**. Choose English, then draw around *Gate missed* on the right. Check the words and choose **Replace & speak**. Select just one line to hear an excerpt.
+Press `Ctrl+S` on the board or in Compare. Add an arrow, box or numbered step. Cover names and chat, check the preview, then copy the image with `Ctrl+C` or save a new PNG. Review cards usually show the question. This example includes the prepared reply by choice.
 
-[![CueReplay recognizing Gate missed in the selected area on frame C](docs/art/read-en.webp)](docs/guide.md#read-text-in-a-frame)
+[![A numbered sequence. An arrow marks the closing gate in B and a box highlights the warning in C.](docs/art/marked-en.webp)](docs/guide.md#mark-and-export)
 
-Windows OCR works on the masked image in memory. It needs an installed recognition language. Nothing is spoken or copied automatically. [How to use it](docs/guide.md#read-text-in-a-frame)
+## Hear a line you missed
 
-## Hear the answer while you retry
+Press `Ctrl+R` and choose C and English. Draw around *Gate missed* on the right. Windows recognizes the words locally using an installed OCR language. Check the result before copying the text or listening to a selection. [See the OCR result](docs/art/read-en.webp) · [Preview a voice and speed](docs/images/settings-en.png)
 
 <img src="docs/images/bar-en.png" width="470" alt="Floating Windows reader with an editable answer, Read and Pin controls">
 

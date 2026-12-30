@@ -14,7 +14,7 @@
           <Button Name="Guide" Style="{DynamicResource Nav}" Margin="4,0"/>
           <Button Name="Settings" Style="{DynamicResource Nav}"/>
         </StackPanel>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
           <Image Name="Logo" Width="32" Height="32" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/>
           <TextBlock Text="CueReplay" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <Border Style="{DynamicResource Line}" Margin="18,0,17,0"/>
@@ -25,6 +25,15 @@
             </StackPanel>
           </Border>
         </StackPanel>
+        <Button Name="Commands" Style="{DynamicResource Control}" MaxWidth="238" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0"
+                Foreground="{DynamicResource Dim}" Background="{DynamicResource Field}" Padding="11,3" MinHeight="32">
+          <DockPanel Name="CommandLabel" Width="183">
+            <Border Name="ShortcutChip" Background="{DynamicResource Raised}" CornerRadius="4" DockPanel.Dock="Right" Padding="6,2" Margin="8,0,0,0">
+              <TextBlock Text="Ctrl K" Foreground="{DynamicResource Muted}" FontSize="11.5"/>
+            </Border>
+            <TextBlock Name="CommandText" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="13"/>
+          </DockPanel>
+        </Button>
       </DockPanel>
     </Border>
     <Grid Grid.Row="1" Margin="28,0" Name="Studio">
@@ -33,16 +42,17 @@
       </Grid.RowDefinitions>
       <DockPanel Name="Headline" Margin="0,18,0,14">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-          <Border Name="InspectActions" VerticalAlignment="Center" Background="{DynamicResource Chrome}"
-                  BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="8" Padding="1" Margin="0,0,12,0">
+          <Button Name="Record" Margin="0,0,3,0"/>
+          <Button Name="Import" Style="{DynamicResource Plain}" Margin="0,0,3,0"/>
+          <Button Name="Paste" Style="{DynamicResource Plain}" Margin="0,0,5,0"/>
+          <Border Name="InspectActions" VerticalAlignment="Center" Background="{DynamicResource Raised}"
+                  BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="9" Padding="1" Margin="7,0,6,0">
             <StackPanel Orientation="Horizontal">
               <Button Name="Compare" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
               <Border Name="InspectLine" Style="{DynamicResource Line}" Margin="1,0"/>
               <Button Name="Extract" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
             </StackPanel>
           </Border>
-          <Button Name="Record" Margin="0,0,8,0"/>
-          <Button Name="Import" Margin="0,0,6,0"/>
           <Button Name="Blank" Style="{DynamicResource Nav}"/>
           <Button Name="Return" Visibility="Collapsed"/>
         </StackPanel>
@@ -75,9 +85,11 @@
         </Border>
       </Grid>
       <Grid Name="Film" Grid.Row="2" Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Canvas Name="Ruler" Height="25" IsHitTestVisible="False" ClipToBounds="True"/>
-        <Border Grid.Row="1" Name="Track" Background="{DynamicResource Stage}" CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Rule}">
+        <Button Name="PlayFrames" Grid.Row="1" Style="{DynamicResource Control}" Width="44" Margin="0,0,8,0" Padding="6,0,5,0"/>
+        <Canvas Name="Ruler" Grid.Column="1" Height="25" IsHitTestVisible="False" ClipToBounds="True"/>
+        <Border Grid.Row="1" Grid.Column="1" Name="Track" Background="{DynamicResource Stage}" CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Rule}">
           <Grid Name="FilmBg" Margin="3" ClipToBounds="True">
             <UniformGrid Name="Strip" Rows="1" IsHitTestVisible="False" Height="46"/>
             <Canvas Name="PointerLine" IsHitTestVisible="False" Visibility="Collapsed">
@@ -87,7 +99,7 @@
             <Border Name="Rail" Background="Transparent" Cursor="Hand" Focusable="True"/>
           </Grid>
         </Border>
-        <Canvas Grid.Row="1" IsHitTestVisible="False" ClipToBounds="False">
+        <Canvas Grid.Row="1" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="False">
           <Border Name="Preview" Background="{DynamicResource Chrome}" Padding="4,4,4,5"
                   CornerRadius="8" BorderBrush="{DynamicResource Edge}" BorderThickness="1"
                   Visibility="Collapsed">
@@ -105,12 +117,13 @@
       <DockPanel Name="Tools" Grid.Row="3" Margin="0,9,0,14">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
           <Button Name="Alternative" Style="{DynamicResource Active}" Margin="0,0,4,0" Visibility="Collapsed"/>
+          <Button Name="NewBox" Style="{DynamicResource Nav}" Visibility="Collapsed" Margin="0,0,2,0"/>
           <Button Name="FindArea" Style="{DynamicResource Plain}" Margin="0,0,2,0"/>
           <Button Name="Undo" Style="{DynamicResource Plain}"/>
           <Button Name="Edit" Style="{DynamicResource Plain}"/>
           <Border Style="{DynamicResource Line}"/>
-          <Button Name="Card" Style="{DynamicResource Plain}" Margin="0,0,3,0"/>
           <Button Name="Focus" Style="{DynamicResource Plain}"/>
+          <Button Name="Card" Style="{DynamicResource Active}" Margin="8,0,0,0" FontWeight="SemiBold"/>
         </StackPanel>
         <StackPanel Name="Transport" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Name="Back" Style="{DynamicResource Nav}" Margin="-4,0,0,0"/>
