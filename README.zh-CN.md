@@ -10,19 +10,16 @@
 </p>
 
 <p align="center">
-  <strong>听招</strong> 把一闪而过的画面留下来。对比两帧，标出变化，再听一句提示。
+  <strong>听招</strong> 留住一闪而过的画面。对比两帧，标出变化，听一句提示。
 </p>
 
 <p align="center">
-  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows-zh.png" width="140" alt="下载 Windows x64 免安装包"></a>
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;local=1"><img src="docs/brand/cta-compare-zh.png" width="115" alt="在浏览器内对比自己的两张图片"></a>
+  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows-zh.png" width="134" alt="下载 Windows x64 免安装包"></a>
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;local=1"><img src="docs/brand/cta-compare-zh.png" width="110" alt="在浏览器内对比自己的两张图片"></a>
 </p>
 
 <p align="center">
-  <a href="README.md"><b>English</b></a> &nbsp;·&nbsp;
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;play=1">试飞 6 秒</a> &nbsp;·&nbsp;
-  <a href="docs/guide.zh-CN.md">使用指南</a> &nbsp;·&nbsp;
-  <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
+  <a href="README.md"><b>English</b></a> · <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;play=1">试飞 6 秒</a> · <a href="docs/guide.zh-CN.md">指南</a> · <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
 </p>
 
 ## 手上已经有两张截图？
@@ -31,7 +28,7 @@
 
 图片只在当前页面处理。可以自己保存 PNG，网页不会把你的图片写进分享链接。[格式、尺寸与隐私](docs/guide.zh-CN.md#在浏览器里对比自己的图片)
 
-## 试试这道题，什么时候该左转？
+## 哪一帧该左转？
 
 下面三帧来自内置的飞行练习。点任意一帧放大，或[拖动对比 A 和 B](https://a842869143-source.github.io/cuereplay/?lang=zh&compare=AB)。
 

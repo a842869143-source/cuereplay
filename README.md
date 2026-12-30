@@ -14,15 +14,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows.png" width="140" alt="Download the Windows x64 ZIP"></a>
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;local=1"><img src="docs/brand/cta-compare.png" width="115" alt="Compare two of your own images locally in the browser"></a>
+  <a href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><img src="docs/brand/cta-windows.png" width="134" alt="Download the Windows x64 ZIP"></a>
+  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;local=1"><img src="docs/brand/cta-compare.png" width="110" alt="Compare two of your own images locally in the browser"></a>
 </p>
 
 <p align="center">
-  <a href="README.zh-CN.md"><b>简体中文</b></a> &nbsp;·&nbsp;
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1">Fly for 6 seconds</a> &nbsp;·&nbsp;
-  <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp;
-  <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
+  <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1">Demo</a> · <a href="docs/guide.md">Guide</a> · <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
 </p>
 
 ## Already have two screenshots?
