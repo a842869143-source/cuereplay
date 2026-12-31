@@ -2,6 +2,7 @@
 
 // Fast, offline release checks shared by the Windows bundle and the site.
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
@@ -46,6 +47,17 @@ for (const file of docs) {
   if (!file.startsWith('README')) continue;
   const lang=file.includes('.zh-')?'zh':'en';
   const normalized=body.replaceAll('&amp;','&');
+  const sample='steps-'+lang+'.html';
+  assert(normalized.includes('/cuereplay/'+sample),file+' needs a working sample link');
+  const guide=read('docs/'+sample).replace(/\r\n/g,'\n');
+  const locale=lang==='zh'?'zh-CN':'en';
+  assert(guide.includes('<html lang="'+locale+'">'),sample+' has the wrong language');
+  assert.equal((guide.match(/<article\b/g)||[]).length,3,sample+' needs three steps');
+  for (const tag of ['style','script']) {
+    const text=guide.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
+    const digest=createHash('sha256').update(text).digest('base64');
+    assert(guide.includes(tag+"-src 'sha256-"+digest+"'"),sample+' has stale '+tag+' policy');
+  }
   for (const entry of ['frame=A','frame=B','frame=C','play=1','compare=AB&mode=diff','local=1'])
     assert(normalized.includes('?lang='+lang+'&'+entry),file+' needs '+entry);
   for (const tag of ['details','summary','p','a','picture']) {

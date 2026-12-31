@@ -1,4 +1,11 @@
-听招 CueReplay 0.4.0   |   Windows x64   |   中文 / English
+听招 CueReplay 0.5.0   |   Windows x64   |   中文 / English
+
+一分钟试新版
+1. 打开 CueReplay.exe。按 Ctrl+Shift+F，选 English，扫描示例的 13 帧。搜 missed，核对提示后按 Enter 定位。识别使用已安装的 Windows OCR 语言，可能漏字。
+2. 按 Ctrl+B 收藏当前帧。打开「步骤单」（Ctrl+Shift+B），按 Ctrl+I 从整段画面中点选更多帧，按 Ctrl+Enter 加入。写一句提示，按 Ctrl+P 置顶查看，左右键翻页，Esc 返回。
+3. 在步骤单按 Ctrl+S 存为一个离线 HTML。文件类型默认保留当前采样图的细节（PNG），需要小文件可选 JPEG。浏览器里可以翻看、对照和打印。把听招导出的网页拖回复盘板就能继续编辑。
+4. 要发一张动图，至少准备两帧，按 Ctrl+G。需要裁短时点「调整范围」，按 I、O 选区间，再按 G。逐帧核对预览后按 Ctrl+S 另存无声 GIF。
+分享前先在复盘板用黑框遮挡，逐帧检查姓名、弹窗和说明。换素材、锁屏或退出会清除草稿，请先保存。打开他人发来的 HTML 前请确认来源。
 
 先看两张截图
 1. 运行 CueReplay.exe。启动时显示内置飞行示例，不会自动采样。按 Ctrl+K 查找操作，中文和英文都能搜。
@@ -14,7 +21,7 @@
 • 超过三帧时，选 A、B 或 C，拖动时间轴微调。按 Ctrl+F 圈出提示的位置。有其他候选时，点「换一个」。
 • 聚焦时间轴按空格打开静音回放。用空格暂停，I 和 O 设置区间，L 切换循环。按 P 跳到区间内变化最大的位置。已框选时，按 Z 切换局部和全图。区间至少三帧且光标在其中时，可点「取相邻三帧」带回复盘板。
 • 按 Ctrl+R 框选读字。内置示例选 C 和 English (US)，圈住右侧的 Gate missed。校对后按 Ctrl+Shift+C 复制选中段落或全部文字，也可点「替换并朗读」。识别和朗读分别需要 Windows 本机 OCR 语言和语音。
-• 在浏览器打开 CueReplay-Practice.html，可离线对比两张静态 PNG、JPEG 或 WebP，也可以试飞 6 秒。门环变黄时按住左方向键。示例回答为预写内容。
+• 在浏览器打开 CueReplay-Practice.html，可离线对比两张静态 PNG、JPEG 或 WebP，按 M 同步放大并复制色值，或试飞 6 秒。门环变黄时按住左方向键。示例回答为预写内容。
 
 语音和 Skydive
 Ctrl+Alt+F8 打开悬浮朗读条，输入一句话按 Enter。Ctrl+Alt+F10 重听、停止或取消等待。
@@ -22,6 +29,13 @@ Ctrl+Alt+F8 打开悬浮朗读条，输入一句话按 Enter。Ctrl+Alt+F10 重�
 检测到用麦时朗读最多等待 30 秒。戴耳机可选「立即播放」。请自行在 Skydive 内停止或静音。提醒无法验证用量或结束会话，仅在允许采样的应用中使用。
 
 English
+
+Try the new tools
+1. Run CueReplay.exe. Press Ctrl+Shift+F, choose English, scan the 13 sample frames and search for missed. Check the picture, then press Enter to go there. Windows OCR needs the matching local language pack and may miss words.
+2. Bookmark a frame with Ctrl+B. Open Steps with Ctrl+Shift+B, choose more frames with Ctrl+I and confirm with Ctrl+Enter. Write a hint. Ctrl+P pins a small reference window. Focus it, use the arrow keys to turn pages and press Esc to return.
+3. In Steps, press Ctrl+S to save one offline HTML file. The default PNG option preserves sampled pixels. Choose JPEG for a smaller file. Review, compare and print in a browser. Drop the exported file back on the board to resume editing.
+4. To share a silent GIF, start with at least two frames and press Ctrl+G. To trim it, click Edit range, set I and O, then press G. Check the preview frame by frame and use Ctrl+S to save.
+Before sharing, mask private details on the board. Check every picture and note. Save drafts before replacing the board, locking Windows or exiting. Open HTML files only from sources you trust.
 
 Compare screenshots
 1. Run CueReplay.exe. It opens a sample, with no capture on launch. Ctrl+K finds actions in English or Chinese.
@@ -37,7 +51,7 @@ Find a missed cue
 • With more than three frames, select A, B or C and scrub. Ctrl+F lets you outline the area to check. Try Next change if available.
 • Press Space on the timeline to play sampled frames without audio. Space pauses, I and O set the range, L toggles Loop. Press P to jump to the biggest change. With a search box, Z toggles the enlarged area. Keep the cursor inside a range of at least three frames and choose Use 3 frames.
 • Ctrl+R opens Read text. In the example, pick C and English (US). Draw around Gate missed on the right. Check the text. Ctrl+Shift+C copies the selection or all text. Replace & speak uses Windows OCR and a local voice.
-• Open CueReplay-Practice.html in a browser to compare two still PNG, JPEG or WebP images offline. Or try the six-second flight. Hold Left as the ring turns amber. The tips are prewritten.
+• Open CueReplay-Practice.html in a browser to compare two still PNG, JPEG or WebP images offline. Press M for a synchronized loupe and color picker. Or try the six-second flight. Hold Left as the ring turns amber. The tips are prewritten.
 
 Voice and Skydive
 Ctrl+Alt+F8 opens the voice bar. Type a sentence and press Enter. Ctrl+Alt+F10 repeats or cancels speech.

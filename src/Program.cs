@@ -8,11 +8,11 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 [assembly: AssemblyTitle("CueReplay")]
-[assembly: AssemblyDescription("Local screenshot comparison, replay and voice for Windows")]
+[assembly: AssemblyDescription("Local replay, frame search, step guides and GIF export for Windows")]
 [assembly: AssemblyProduct("CueReplay")]
 [assembly: AssemblyCompany("CueReplay contributors")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 
 namespace CueReplay
 {

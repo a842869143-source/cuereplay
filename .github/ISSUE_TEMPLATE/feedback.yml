@@ -4,9 +4,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        This issue is public. Please omit private screenshots, clipboard contents, chats, paths and logs. [Report a security concern privately](https://github.com/a842869143-source/cuereplay/blob/main/SECURITY.md#reporting-a-concern).
+        This issue is public. Please omit personal GIFs, guides, screenshots, OCR results, clipboard contents, chats, paths and logs. [Report a security concern privately](https://github.com/a842869143-source/cuereplay/blob/main/SECURITY.md#reporting-a-concern).
 
-        这里的内容会公开。请勿粘贴个人截图、剪贴板内容、聊天、文件路径或日志。[安全问题请优先私下报告](https://github.com/a842869143-source/cuereplay/blob/main/SECURITY.md#中文要点)。
+        这里的内容会公开。请勿附上私人动图、步骤单、截图、识别结果、剪贴板内容、聊天、文件路径或日志。[安全问题请优先私下报告](https://github.com/a842869143-source/cuereplay/blob/main/SECURITY.md#中文要点)。
   - type: dropdown
     id: area
     attributes:
@@ -18,10 +18,15 @@ body:
         - Playback, frame selection or masking / 回放、选帧或遮挡
         - Compare or highlight differences / 对比或高亮差异
         - Read or copy text / 框选读字或复制文字
-        - Mark, copy or save an image / 标注、复制或保存图片
+        - Search text across frames / 逐帧搜字或定位画面
+        - Bookmarks, steps or pinned guide / 收藏、步骤单或置顶小窗
+        - Copy notes, copy a long image or save HTML / 复制步骤文字、长图或保存网页
+        - Reopen a saved HTML guide in CueReplay / 在听招中重新导入步骤单网页
+        - GIF range, preview or export / 动图区间、预览或导出
+        - Mark, copy or save a PNG / 标注、复制或保存 PNG
         - Skydive prompt or reply / 提问与回答
         - Voice or reminder / 朗读或提醒
-        - Browser or offline HTML / 网页或离线 HTML
+        - Browser or offline practice page / 网页或离线练习页（含粘贴、放大细看）
         - Other or suggestion / 其他或使用建议
     validations:
       required: true
@@ -31,18 +36,18 @@ body:
       label: What were you trying to do? What happened? / 目标与实际结果
       description: Include the steps and what you expected. A short example helps. / 请说明操作步骤与预期效果，建议也可以直接描述场景。
       placeholder: |
-        On the sample, I pressed Ctrl+D and chose Difference. I expected…
-        在内置示例中按 Ctrl+D，点「差异」后，我希望……
+        On the sample, I pressed Ctrl+Shift+B and chose step 2. I expected…
+        在飞行示例中按 Ctrl+Shift+B，选第 2 步后，我希望……
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: Version and device / 版本与设备
-      description: Include display scale on Windows or browser and page type on mobile. / Windows 请写显示缩放，手机请写浏览器和网页类型。
-      placeholder: v0.4.0, Windows 11 x64, 150% / Android, Chrome, offline HTML
+      description: For Windows include display scale and OCR language if relevant. For web issues name the browser and page type. / Windows 请写显示缩放，识别问题请附语言。网页问题请写浏览器和页面类型。
+      placeholder: v0.5.0, Windows 11 x64, 150%, English OCR / Android, Chrome, offline practice page
   - type: textarea
     id: fallback
     attributes:
       label: Does it happen in the example? Any workaround? / 示例能否复现？有没有临时解决办法？
-      description: Try the built-in flight, manual entry or timeline if relevant. / 可按实际情况试试飞行示例、手动输入或拖动时间轴。
+      description: For a guide issue, try exporting the practice flight and reopening that file in CueReplay. / 步骤单问题可用飞行示例保存网页，再在听招里重新导入。

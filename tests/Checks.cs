@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using PixelFormats = System.Windows.Media.PixelFormats;
 using System.Windows.Threading;
 
 namespace CueReplay
@@ -42,6 +43,7 @@ namespace CueReplay
                     OcrProbe.Run();
                     var sample = new Studio(new Preferences { Chinese = true });
                     sample.ReadSample();
+                    sample.ProbeWordSearch();
                     sample.Main.Close();
                     return 0;
                 }
@@ -49,6 +51,9 @@ namespace CueReplay
                 {
                     var sample = new Studio(new Preferences { Chinese = true, Monitor = true, Wait = true });
                     app.MainWindow = sample.Main;
+                    sample.TestWordWindow();
+                    sample.TestStepWindow();
+                    sample.TestReferenceWindow();
                     sample.TestInspectorWindow();
                     sample.Main.Close();
                     return 0;
@@ -70,6 +75,11 @@ namespace CueReplay
                 app.MainWindow = studio.Main;
                 studio.CheckMarkingAndActions();
                 studio.CheckPlayback();
+                studio.CheckGif();
+                studio.CheckWordSearch();
+                studio.CheckGuideSteps();
+                studio.CheckGuideInput();
+                studio.CheckReference();
                 if (args.Contains("--render")) studio.Layout();
                 studio.Verify();
                 studio.Main.Close();
@@ -163,6 +173,8 @@ namespace CueReplay
 
         internal static bool Black(BitmapSource image, int x, int y)
         {
+            if (image.Format!=PixelFormats.Bgra32 && image.Format!=PixelFormats.Pbgra32)
+                image=new FormatConvertedBitmap(image,PixelFormats.Bgra32,null,0);
             byte[] bytes = new byte[4];
             image.CopyPixels(new Int32Rect(x,y,1,1),bytes,4,0);
             return bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 255;
@@ -224,7 +236,7 @@ namespace CueReplay
             Is(cover.Count==0, "mask reset");
             Directory.CreateDirectory("build/fixtures");
             string prefix = "build/fixtures/synthetic";
-            File.WriteAllBytes(prefix+".jpg",snapshots[11].Jpeg);
+            File.WriteAllBytes(prefix+".jpg",snapshots[11].Encoded);
             using (var pic = Practice.Scene(.5f)) pic.Save(prefix+".png",System.Drawing.Imaging.ImageFormat.Png);
             Is(Frame.Import(prefix+".jpg",0).Width==128 && Frame.Import(prefix+".png",1).Height==540, "PNG and JPEG import");
             File.WriteAllText(prefix+"-bad.png","not a picture");

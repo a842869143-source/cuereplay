@@ -13,7 +13,8 @@ namespace CueReplay
     {
         // Reference the same keys in XAML and in the code-built frame and dialogue controls.
         private static readonly Dictionary<string, string> daylight = new Dictionary<string, string> {
-            { "Paper", "#F4F6FA" }, { "Chrome", "#FDFDFE" }, { "Console", "#FFFFFF" },
+            { "Paper", "#F1F5FA" }, { "Chrome", "#FFFFFF" }, { "Console", "#FBFCFE" },
+            { "Sea", "#006861" }, { "SeaWash", "#D5F3EF" },
             { "Field", "#F5F7FB" }, { "Raised", "#E6EBF3" }, { "Edge", "#C8D2DF" },
             { "Rule", "#D9E0E9" }, { "Harbor", "#152032" }, { "Muted", "#383F4C" },
             { "Dim", "#506076" }, { "Accent", "#864704" }, { "AccentWash", "#FFF0D6" },
@@ -63,6 +64,14 @@ namespace CueReplay
     internal static class Glyph
     {
         private static readonly Dictionary<string, string> paths = new Dictionary<string, string> {
+            { "stepUp", "M12,20 V4 M5,11 L12,4 L19,11" },
+            { "stepDown", "M12,4 V20 M5,13 L12,20 L19,13" },
+            { "tiles", "M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,14 H21 V21 H14 Z" },
+            { "bookmark", "M6,3 H18 Q19,3 19,4 V21 L12,16.5 L5,21 V4 Q5,3 6,3 Z" },
+            { "kept", "M6,3 H18 Q19,3 19,4 V21 L12,16.5 L5,21 V4 Q5,3 6,3 Z M9,9 L11,11 L15,7" },
+            { "steps", "M3,4 H9 V10 H3 Z M3,14 H9 V20 H3 Z M13,5 H21 M13,9 H18 M13,15 H21 M13,19 H18" },
+            { "wordSearch", "M3,5 H15 M3,10 H9 M3,15 H7 M19,14 A4.5,4.5 0 1 1 10,14 A4.5,4.5 0 1 1 19,14 M18,17 L22,21" },
+            { "animation", "M4,4 H20 Q22,4 22,6 V18 Q22,20 20,20 H4 Q2,20 2,18 V6 Q2,4 4,4 Z M9,8 L16,12 L9,16 Z" },
             { "activity", "M3,19 H21 M5,15 V11 M10,15 V4 M15,15 V8 M20,15 V12" },
             { "play", "M6,4 Q6,2 8,3.2 L20,11 Q21.5,12 20,13 L8,20.8 Q6,22 6,20 Z" },
             { "pause", "M7,4 H9 V20 H7 Z M15,4 H17 V20 H15 Z" },

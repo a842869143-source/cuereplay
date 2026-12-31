@@ -43,9 +43,9 @@ namespace CueReplay
                 Padding=new Thickness(3), CornerRadius=new CornerRadius(10), Child=tabs });
             var stack=new Grid();
             panel.Children.Add(stack);
-            var pages=new[]{new StackPanel(),new StackPanel(),new StackPanel(),new StackPanel()};
+            var pages=new[]{new StackPanel(),new StackPanel(),new StackPanel(),new StackPanel(),new StackPanel()};
             var choices=new Button[pages.Length];
-            var labels=new[]{T("Get started","快速上手"),T("Playback","回放选帧"),T("Compare & mark","对比与标注"),T("Voice & Skydive","朗读与提问")};
+            var labels=new[]{T("Start","快速上手"),T("Replay & find","回放与搜字"),T("Compare","对比与标注"),T("Steps & GIF","步骤与动图"),T("Voice","朗读与提问")};
             Action<int> select=at=>{
                 for (int i=0;i<pages.Length;i++)
                 {
@@ -69,10 +69,10 @@ namespace CueReplay
                 tabs.Children.Add(button);
                 stack.Children.Add(pages[i]);
             }
-            var start=pages[0]; var play=pages[1]; var mark=pages[2]; var tips=pages[3];
+            var start=pages[0]; var play=pages[1]; var mark=pages[2]; var share=pages[3]; var tips=pages[4];
             GuideItem(start,"folder",T("Start with a clip or a screenshot","从录像或截图开始"),"Ctrl+O",
-                T("Drop a local MP4 or up to 12 PNG or JPEG images onto the board. Paste a screenshot with Ctrl+V outside the reply field. Paste again to append.",
-                  "拖入一段本机 MP4 或 1–12 张图片。在回答框外按 Ctrl+V 粘贴截图，再粘贴可追加。"));
+                T("Drop a local MP4, up to 12 images or a saved CueReplay HTML guide. Press Ctrl+V outside the reply field to paste a screenshot. Paste again to append.",
+                  "拖入一段本机 MP4、1–12 张图片或听招导出的步骤单网页。在回答框外按 Ctrl+V 粘贴截图，再粘贴可追加。"));
             GuideItem(start,"record",T("Catch the last 12 seconds","定格最近 12 秒"),CanFreeze()?prefs.Chord(1):"",
                 T("Choose a visible window and start sampling before the moment happens. Freeze keeps up to 48 stills in memory. It does not record audio.",
                   "提前选取一个可见窗口，开始采样。点击「定格」保留内存中的最近 12 秒，最多 48 帧，不录音。"));
@@ -94,6 +94,21 @@ namespace CueReplay
             GuideItem(play,"panel",T("Keep three frames","带回相邻三帧"),"A / B / C",
                 T("Choose Use 3 frames within a range of at least three samples. On the board, choose A, B or C and scrub. Undo picks restores your previous frames.",
                   "在至少三帧的范围内点「取相邻三帧」。回到复盘板选中 A、B 或 C，拖动时间轴微调。点「恢复原选帧」可撤销。"));
+            GuideItem(play,"wordSearch",T("Find a word in the replay","查一行字在哪一帧出现过"),"Ctrl+Shift+F",
+                T("Choose the text language and scan the frame, lower third or marked area. Filter results, check the image and press Enter to go to the frame. OCR can miss words.",
+                  "选好文字语言，扫描全图、底部三分之一或黄框。输入关键词筛选，核对原图后按 Enter 定位。识别可能漏字。"));
+            GuideItem(share,"bookmark",T("Mark a moment","收藏一帧"),"Ctrl+B",
+                T("Select a frame and press Ctrl+B to bookmark it. Open Steps to add notes or start with the displayed frames. Ctrl+I lets you pick from all frames in order.",
+                  "选中一帧按 Ctrl+B 收藏。打开步骤单可补上说明，也可直接从当前画面开始。按 Ctrl+I 从所有画面按顺序挑选。"));
+            GuideItem(share,"steps",T("Save a step guide","保存步骤单"),"Ctrl+Shift+B",
+                T("Collect up to 12 steps. Alt+↑ or ↓ reorders them. Copy notes, copy a tall image or save an offline HTML file with Ctrl+S. A new board clears the draft.",
+                  "最多 12 步。用 Alt+↑ 或 ↓ 调整顺序。可复制文字、长图，或按 Ctrl+S 保存离线网页。换一批素材后草稿会清空。"));
+            GuideItem(share,"pin",T("Keep steps on top","置顶看步骤"),"Ctrl+P",
+                T("In Steps, click Pin for a small reference window. Focus it and press ← or → to turn a page. Esc returns to editing.",
+                  "在步骤单里点「置顶」。点进小窗，用左右键翻页。按 Esc 回到编辑状态。"));
+            GuideItem(share,"animation",T("Save a silent GIF","导出无声动图"),"Ctrl+G",
+                T("Start with at least two frames. To trim, click Edit range, set I and O, then press G. Check masks and speed before saving with Ctrl+S.",
+                  "至少需要两帧。要截取片段，点「调整范围」，用 I、O 选起止，再按 G。逐帧检查遮挡和播放速度，按 Ctrl+S 保存。"));
             GuideItem(mark,"split",T("Line up two frames","并排对照两帧"),"Ctrl+D",
                 T("Drag the divider, blend the pair or highlight differences in amber. Lower the threshold for finer changes. Scroll to zoom. Right-drag to pan.",
                   "拖动分界线，或切换叠影、差异。琥珀色是变化处，阈值越低越敏感。滚轮同步放大，右键拖动画面。"));

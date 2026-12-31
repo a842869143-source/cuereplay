@@ -9,7 +9,7 @@ using System.Windows.Media.Imaging;
 
 namespace CueReplay
 {
-    internal enum IntakeIssue { None, Unsupported, TooMany, VideoAlone, LocalOnly, Size, Clipboard }
+    internal enum IntakeIssue { None, Unsupported, TooMany, VideoAlone, GuideAlone, GuideFormat, LocalOnly, Size, Clipboard }
 
     // A short-lived request. Only re-encoded stills survive on the board.
     internal sealed class IntakeFiles
@@ -18,12 +18,14 @@ namespace CueReplay
         internal readonly string[] Paths;
         private readonly BitmapSource clipboard;
         internal readonly bool Video;
+        internal readonly bool Guide;
         internal int Count { get { return clipboard != null ? 1 : Paths.Length; } }
 
-        private IntakeFiles(string[] paths, bool video, BitmapSource image)
+        private IntakeFiles(string[] paths, bool video, BitmapSource image, bool guide=false)
         {
             Paths = paths;
             Video = video;
+            Guide = guide;
             clipboard = image;
         }
 
@@ -66,7 +68,7 @@ namespace CueReplay
             request = null;
             if (input == null || input.Length == 0) return IntakeIssue.Unsupported;
             if (input.Length > Limit) return IntakeIssue.TooMany;
-            bool video = false;
+            bool video = false, guide = false;
             var files = new string[input.Length];
             for (int i = 0; i < input.Length; ++i)
             {
@@ -80,12 +82,14 @@ namespace CueReplay
                 catch (Exception) { return IntakeIssue.Unsupported; }
                 string ext = Path.GetExtension(files[i]).ToLowerInvariant();
                 if (ext == ".mp4") video = true;
+                else if (ext == ".html") guide = true;
                 else if (ext != ".png" && ext != ".jpg" && ext != ".jpeg")
                     return IntakeIssue.Unsupported;
             }
+            if (guide && files.Length != 1) return IntakeIssue.GuideAlone;
             if (video && files.Length != 1) return IntakeIssue.VideoAlone;
             Array.Sort(files, CompareNames);
-            request = new IntakeFiles(files, video, null);
+            request = new IntakeFiles(files, video, null, guide);
             return IntakeIssue.None;
         }
 
@@ -147,7 +151,7 @@ namespace CueReplay
 
         internal Frame[] ReadPictures(CancellationToken stop)
         {
-            if (Video) throw new InvalidOperationException();
+            if (Video || Guide) throw new InvalidOperationException();
             stop.ThrowIfCancellationRequested();
             if (clipboard != null) return new[] { PasteFrame() };
             var frames = new Frame[Count];

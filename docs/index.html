@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
-  <meta name="theme-color" content="#f5f7fa">
+  <meta name="theme-color" content="#f1f5fa">
   <meta property="og:title" content="CueReplay · Replay and voice for Skydive">
-  <meta property="og:description" content="Compare two images locally in your browser. On Windows, review the last 12 seconds and hear on-screen text.">
+  <meta property="og:description" content="Compare screenshots locally. On Windows, search a replay for words, pin a step guide and export silent GIFs.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://a842869143-source.github.io/cuereplay/">
   <meta property="og:image" content="https://a842869143-source.github.io/cuereplay/brand/social.jpg">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta property="og:image:alt" content="CueReplay for Windows. A marked flight frame with a smaller view highlighting changes in amber.">
+  <meta property="og:image:alt" content="CueReplay for Windows. The CueReplay step guide and a pinned hint from the practice flight.">
   <title>CueReplay · A Windows companion for Skydive</title>
-  <meta name="description" content="Compare two images in your browser without uploading them. Replay 12 seconds of a Windows app, spot changes and hear a hint.">
+  <meta name="description" content="Paste two screenshots, magnify the same spot and see how much changed in your browser. Replay 12 seconds of a Windows app and hear a hint.">
   <link rel="icon" href="art/Logo.png">
   <link rel="stylesheet" href="play.css">
   <script defer src="play.js"></script>
@@ -42,6 +42,9 @@
     <symbol id="contrast" viewBox="0 0 24 24"><path d="M9 3H5q-2 0-2 2v4m0 6v4q0 2 2 2h4m6 0h4q2 0 2-2v-4m0-6V5q0-2-2-2h-4"/><path d="M12 6l1.6 4.3L18 12l-4.4 1.7L12 18l-1.7-4.3L6 12l4.3-1.7Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="photos" viewBox="0 0 24 24"><rect x="6" y="3" width="15" height="15" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h11M6 15l4-4 3 3 3-4 5 5"/><circle cx="11" cy="7.5" r="1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="arrows" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+    <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></symbol>
+    <symbol id="previous" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></symbol>
     <symbol id="safe" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></symbol>
     <symbol id="dismiss" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
   </svg>
@@ -69,6 +72,7 @@
           <a class="download" href="https://github.com/a842869143-source/cuereplay/releases/latest/download/CueReplay-win-x64.zip"><svg aria-hidden="true"><use href="#win"/></svg><span><span data-t="get">Download for Windows</span><span class="short" data-t="getShort">Windows</span></span><svg aria-hidden="true"><use href="#down"/></svg></a>
           <button id="localOpen" aria-controls="localDesk"><svg aria-hidden="true"><use href="#photos"/></svg><span><span data-t="myImages">Compare my images</span><span class="short" data-t="myImagesShort">Compare images</span></span></button>
         </div>
+        <div class="paste-cue"><kbd data-paste>Ctrl + V</kbd><span data-t="pasteHere">Paste a screenshot to start comparing.</span></div>
       </div>
     </section>
 
@@ -118,15 +122,36 @@
         <span data-t="keys">← → to compare</span>
       </div>
       <div id="duo" hidden>
-        <div class="wipe" id="wipe">
-          <img id="after" draggable="false" alt="">
-          <img id="before" draggable="false" alt="">
-          <canvas width="0" height="0" id="photoB" hidden></canvas>
-          <canvas width="0" height="0" id="photoA" hidden></canvas>
-          <canvas width="0" height="0" id="difference" hidden></canvas>
-          <span class="seam" aria-hidden="true"><svg><use href="#drag"/></svg></span>
-          <span class="badge first"></span><span class="badge last"></span>
-          <input id="divider" type="range" min="0" max="100" value="50" aria-describedby="adjust">
+        <div class="viewport">
+          <div class="wipe" id="wipe">
+            <img id="after" src="art/f7.jpg" draggable="false" alt="">
+            <img id="before" src="art/f0.jpg" draggable="false" alt="">
+            <canvas width="0" height="0" id="photoB" hidden></canvas>
+            <canvas width="0" height="0" id="photoA" hidden></canvas>
+            <canvas width="0" height="0" id="difference" hidden></canvas>
+            <span class="seam" aria-hidden="true"><svg><use href="#drag"/></svg></span>
+            <span class="badge first"></span><span class="badge last"></span>
+            <input id="divider" type="range" min="0" max="100" value="50" aria-describedby="adjust">
+            <button id="probe" hidden aria-describedby="adjust point colorA colorB" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter"><span aria-hidden="true"></span></button>
+          </div>
+          <div id="lens" hidden>
+            <div class="magnification">
+              <span id="point"></span>
+              <div id="scales" class="segments">
+                <button aria-pressed="false" data-scale="2">2×</button>
+                <button aria-pressed="true" data-scale="4">4×</button>
+                <button aria-pressed="false" data-scale="8">8×</button>
+              </div>
+            </div>
+            <div class="detail">
+              <div><canvas id="detailA" width="0" height="0" aria-hidden="true"></canvas></div>
+              <button id="colorA"><b>A</b><span></span><svg aria-hidden="true"><use href="#copy"/></svg></button>
+            </div>
+            <div class="detail">
+              <div><canvas id="detailB" width="0" height="0" aria-hidden="true"></canvas></div>
+              <button id="colorB"><b>B</b><span></span><svg aria-hidden="true"><use href="#copy"/></svg></button>
+            </div>
+          </div>
         </div>
         <div class="compare-tools">
           <div id="pairs" class="segments">
@@ -148,7 +173,17 @@
             <button id="save"><svg aria-hidden="true"><use href="#down"/></svg><span data-t="save">Save PNG</span></button>
           </div>
         </div>
-        <p id="adjust" role="status"></p>
+        <div class="inspection">
+          <button id="lensToggle" aria-pressed="false" aria-controls="lens" aria-keyshortcuts="M">
+            <svg aria-hidden="true"><use href="#loupe"/></svg><span data-t="magnify">Inspect pixels</span>
+          </button>
+          <div id="measure" hidden>
+            <span data-t="overlap">Pixels changed</span>
+            <output id="changed" for="divider" aria-live="off"></output>
+            <span id="pixelCount"></span>
+          </div>
+          <p id="adjust" role="status"></p>
+        </div>
         <input id="url" type="text" aria-label="Example link" readonly hidden>
       </div>
       <div id="localFoot" hidden>
@@ -181,15 +216,35 @@
     </section>
     <noscript>This example needs JavaScript. The Windows app works offline.</noscript>
     <section class="read-feature wrap" id="windows" aria-labelledby="tour-title">
-      <div>
-        <div class="tour-tabs" role="group" aria-labelledby="tour-title">
-          <button id="tour-play" aria-controls="tour-copy tour-image" aria-pressed="true" data-show="play" data-t="showPlay">Playback</button>
-          <button id="tour-mark" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="mark" data-t="showMark">Mark up</button>
-          <button id="tour-read" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="read" data-t="showRead">Read text</button>
-        </div>
+      <div class="tour-tabs" role="group" aria-labelledby="tour-title">
+        <button id="tour-steps" aria-controls="tour-copy tour-image" aria-pressed="true" data-show="steps" data-t="showSteps">Steps</button>
+        <button id="tour-find" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="find" data-t="showFind">Find text</button>
+        <button id="tour-gif" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="gif" data-t="showGif">GIF</button>
+        <button id="tour-play" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="play" data-t="showPlay">Playback</button>
+        <button id="tour-mark" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="mark" data-t="showMark">Mark up</button>
+        <button id="tour-read" aria-controls="tour-copy tour-image" aria-pressed="false" data-show="read" data-t="showRead">Read text</button>
+      </div>
+      <div class="tour-summary">
         <div id="tour-copy" aria-live="polite">
           <span id="tour-title" class="sr-only" data-t="windowsTour">Windows features</span>
-          <div data-panel="play">
+          <div data-panel="steps">
+            <h2 data-t="stepsTitle">Leave a guide for the next run.</h2>
+            <p data-t="stepsHow">Bookmark the frames that matter. Put them in order, write one hint per step and pin the guide while you try again.</p>
+            <p data-t="stepsWhy">Save one offline HTML file. Open it on a phone or bring it back to CueReplay to keep editing.</p>
+            <a class="en-pic guide-example" href="steps-en.html">Open the three-step guide<svg aria-hidden="true"><use href="#away"/></svg></a>
+            <a class="zh-pic guide-example" href="steps-zh.html">打开三步示例<svg aria-hidden="true"><use href="#away"/></svg></a>
+          </div>
+          <div data-panel="find" hidden>
+            <h2 data-t="findTitle">Where did that warning appear?</h2>
+            <p data-t="findHow">Press Ctrl + Shift + F, choose the on-screen language and scan the frames. Type a word to find every match.</p>
+            <p data-t="findWhy">Consecutive repeats appear together. Check the picture and press Enter to jump to the frame. Recognition runs on Windows and can miss text.</p>
+          </div>
+          <div data-panel="gif" hidden>
+            <h2 data-t="gifTitle">Show the change in a loop.</h2>
+            <p data-t="gifHow">Press Ctrl + G with two screenshots or a whole replay. Pick the range, crop to a marked area and adjust the speed.</p>
+            <p data-t="gifWhy">Review the actual frames and file size before saving a silent GIF. Mask names on the board first.</p>
+          </div>
+          <div data-panel="play" hidden>
             <h2 data-t="playTitle">Find the moment you missed.</h2>
             <p data-t="playHow">Drop an MP4 into the Windows app. Open playback and press P to pause at the biggest change between samples.</p>
             <p data-t="playWhy">Was it a camera move? Draw a box around the score or warning on the board and try again. Bring back three frames to compare.</p>
@@ -205,10 +260,22 @@
             <p data-t="local">CueReplay uses your installed Windows OCR languages. It reads the image with masks applied. You decide when to replace the reply or speak.</p>
           </div>
         </div>
-        <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0"><span data-t="changes">What’s new in v0.4.0</span><svg aria-hidden="true"><use href="#away"/></svg></a>
+        <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.5.0"><span data-t="changes">What’s new in v0.5.0</span><svg aria-hidden="true"><use href="#away"/></svg></a>
       </div>
       <button id="tour-image" aria-haspopup="dialog" aria-describedby="zoom-label">
-        <span data-panel="play">
+        <span data-panel="steps">
+          <img class="en-pic" width="1088" height="696" src="art/steps-en.webp" alt="CueReplay step guide with the second instruction and its bookmarked frame selected.">
+          <img class="zh-pic" width="1088" height="696" src="art/steps-zh.webp" alt="听招步骤单第 2 步，白色飞机正对变黄的门环，下方写着向左靠的说明。">
+        </span>
+        <span data-panel="find" hidden>
+          <img class="en-pic" width="1060" height="672" src="art/words-en.webp" alt="Windows OCR finds Gate across a replay and groups repeated lines.">
+          <img class="zh-pic" width="1060" height="672" src="art/words-zh.webp" alt="Windows 逐帧搜字，搜索 Gate 后合并重复结果，选中漏看的提示。">
+        </span>
+        <span data-panel="gif" hidden>
+          <img class="en-pic" width="1050" height="704" src="art/gif-en.webp" alt="A silent eight-frame GIF preview with timing, dimensions and file size.">
+          <img class="zh-pic" width="1050" height="704" src="art/gif-zh.webp" alt="由八张画面组成的无声动图预览，显示时长、尺寸和文件大小。">
+        </span>
+        <span data-panel="play" hidden>
           <img class="en-pic" width="1050" height="704" src="art/playback-en.webp" alt="Windows playback highlights the largest change and the chosen range.">
           <img class="zh-pic" width="1050" height="704" src="art/playback-zh.webp" alt="Windows 回放。高亮柱标出变化最大的帧，时间轴标着选取范围。">
         </span>
@@ -220,11 +287,17 @@
           <img class="en-pic en-shot" width="1080" height="712" src="art/read-en.webp" alt="Windows Read text recognizes Gate missed in frame C.">
           <img class="zh-pic zh-shot" width="1080" height="712" src="art/read-zh.webp" alt="Windows 版框选 C 图，识别出 Gate missed。">
         </span>
+        <span class="tour-expand" aria-hidden="true"><svg><use href="#expand"/></svg></span>
         <span class="sr-only" id="zoom-label" data-t="tourZoom">Enlarge screenshot</span>
       </button>
     </section>
     <dialog id="tour-zoom" aria-labelledby="tour-title">
-      <button id="tour-close" data-t="exitTour" autofocus>Close preview</button>
+      <div class="tour-bar">
+        <button id="tour-prev"><svg aria-hidden="true"><use href="#previous"/></svg></button>
+        <span id="tour-name" aria-live="polite"></span>
+        <button id="tour-next"><svg aria-hidden="true"><use href="#next"/></svg></button>
+        <button id="tour-close" data-t="exitTour" autofocus>Close preview</button>
+      </div>
     </dialog>
     <section class="guide wrap" id="guide">
       <div>
@@ -242,6 +315,7 @@
     <section class="details wrap">
       <h2 data-t="faq">Common questions</h2>
       <details><summary data-t="photos">How do I compare my own screenshots?</summary><p data-t="photoGuide"></p></details>
+      <details><summary data-t="pixelGuide">What does the change percentage measure?</summary><p data-t="pixelHelp"></p></details>
       <details><summary data-t="how">How do I use this with Skydive?</summary><p data-t="use"></p><a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows" data-t="official">Skydive setup guide</a></details>
       <details><summary data-t="files">What if I already have a game clip?</summary><p data-t="video"></p></details>
       <details><summary data-t="read">What can the companion see?</summary><p data-t="privacy"></p></details>

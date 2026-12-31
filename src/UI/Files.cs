@@ -19,6 +19,9 @@ namespace CueReplay
             if (dialog || capture != null) return;
             var panel = new DialogBody();
             var pick = Dialog(T("Choose a window", "选择窗口"), panel, 625);
+            if (steps.Dirty(cover))
+                panel.Children.Add(Body(T("Starting capture clears your unsaved step guide.",
+                    "开始采样会清空尚未保存的步骤单。")));
             panel.Children.Add(Body(T(
                 "Choose a window you are allowed to capture. Its last 12 seconds stay in RAM at up to 4 stills per second. No audio. Keep the source visible and use windowed or borderless mode.",
                 "只选择允许采样的窗口。最近 12 秒只保留在内存里，每秒最多 4 张，不录音。请保持来源窗口可见，游戏可使用窗口或无边框模式。")));
@@ -103,8 +106,9 @@ namespace CueReplay
         {
             if (!CanImportMaterial) return;
             var original = board;
-            var picker = new OpenFileDialog { Title = T("Open one MP4 or 1–12 pictures", "选择一段 MP4 或 1–12 张图片"),
-                Filter = "MP4, PNG, JPEG|*.mp4;*.png;*.jpg;*.jpeg|MP4|*.mp4|PNG, JPEG|*.png;*.jpg;*.jpeg", Multiselect = true,
+            var picker = new OpenFileDialog { Title = T("Open an MP4, 1–12 pictures or a CueReplay guide", "选择一段 MP4、1–12 张图片或一份听招步骤单"),
+                Filter = T("Supported files","支持的文件")+"|*.mp4;*.png;*.jpg;*.jpeg;*.html|MP4|*.mp4|PNG, JPEG|*.png;*.jpg;*.jpeg|"+
+                    T("CueReplay step guide","听招步骤单")+"|*.html", Multiselect = true,
                 CheckFileExists = true, AddExtension = false, RestoreDirectory = true };
             string[] paths;
             dialog = true;
@@ -217,8 +221,15 @@ namespace CueReplay
 
         internal sealed class NameTaken : IOException { }
 
-        internal static void WriteNew(string path, byte[] bytes)
+        internal static void WriteNew(string path, byte[] bytes,
+            System.Threading.CancellationToken cancellation = default(System.Threading.CancellationToken))
         {
+            WriteNew(path,stream=>stream.Write(bytes,0,bytes.Length),cancellation);
+        }
+
+        internal static void WriteNew(string path, Action<Stream> write, System.Threading.CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
             // Sources intentionally have no recorded paths. Never overwrite an
             // existing file, including one chosen earlier as a source image.
             if (File.Exists(path)) throw new NameTaken();
@@ -229,9 +240,11 @@ namespace CueReplay
                 using (var file = new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                 {
                     ours = true;
-                    file.Write(bytes,0,bytes.Length);
+                    cancellation.ThrowIfCancellationRequested();
+                    write(file);
                     file.Flush(true);
                 }
+                cancellation.ThrowIfCancellationRequested();
                 File.Move(temp,path);
                 ours = false;
             }

@@ -95,7 +95,11 @@ namespace CueReplay
                 if (!ok) NoVoice();
                 VoiceUi();
             }));
-            Main.Closing += delegate { Shutdown(); };
+            Main.Closing += delegate(object o, System.ComponentModel.CancelEventArgs e) {
+                if (!done && !closingSession && Main.IsVisible && steps.Dirty(cover) && !ConfirmStepExit())
+                { e.Cancel=true; return; }
+                Shutdown();
+            };
             Find<Grid>("Root").SizeChanged += delegate { SizeStudio(); };
             Main.PreviewKeyDown += EditorKey;
             SetupReplay();
@@ -167,6 +171,7 @@ namespace CueReplay
         {
             if (done) return;
             done = true;
+            steps.Clear();
             timer.Stop();
             SystemEvents.SessionSwitch -= Switch;
             SystemEvents.PowerModeChanged -= Power;

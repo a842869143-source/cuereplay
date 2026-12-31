@@ -22,18 +22,22 @@ namespace CueReplay
 
         private void PlayFrames() { PlayFrames(false); }
 
-        private void PlayFrames(bool jump)
+        private void ExportGif() { PlayFrames(false,true); }
+
+        private void PlayFrames(bool jump,bool exportGif=false)
         {
-            if (dialog || done || focus || capture != null || intake != null || board.Frames.Length <= 3) return;
+            if (dialog || done || focus || capture != null || intake != null || board.Frames.Length < (exportGif ? 2 : 4)) return;
             HidePreview();
             var original = board;
             var player = CreatePlayer(jump);
+            player.OpenGifOnLoad=exportGif;
             if (new WindowInteropHelper(Main).Handle != IntPtr.Zero) player.Box.Owner = Main;
             if (Modal(player.Box) && !done && board == original) ApplyTriplet(player.Run);
         }
 
         private void ApplyTriplet(FrameRun run)
         {
+            if (board.Frames.Length<=3 || run.Count!=board.Frames.Length || !run.CanTake) return;
             SavePicks();
             options = null;
             finding = masking = false;
@@ -45,7 +49,7 @@ namespace CueReplay
         }
     }
 
-    internal sealed class Playback
+    internal sealed partial class Playback
     {
         internal readonly Window Box = UI.Load<Window>("Playback.xaml");
         internal readonly FrameRun Run;
@@ -105,10 +109,10 @@ namespace CueReplay
             Label("Heading").Text=title;
             Label("Summary").Text=T("Sampled stills in order. No audio or original playback speed.",
                 "按采样顺序播放静帧，速度与原片无关，不含声音。");
-            Bind("Previous","left",T("Previous frame","上一帧"),"←",() => Run.Seek(Run.At-1),true);
-            Bind("Next","right",T("Next frame","下一帧"),"→",() => Run.Seek(Run.At+1),true);
+            Bind("Previous","left",T("Previous frame","上一帧"),"←",() => Step(-1),true);
+            Bind("Next","right",T("Next frame","下一帧"),"→",() => Step(1),true);
             Bind("Toggle","play",T("Play","播放"),"Space",Toggle,true);
-            Bind("Back","back",T("Back","返回"),"Esc",Box.Close);
+            Bind("Back","back",T("Back","返回"),"Esc",Back);
             Bind("ZoomArea","scan",T("Box only","只看黄框"),"Z",ToggleRegion);
             UI.Visible(Btn("ZoomArea"),!region.IsEmpty);
             Bind("Keep","panel",T("Use 3 frames","取相邻三帧"),"",() => Box.DialogResult=true);
@@ -116,7 +120,8 @@ namespace CueReplay
             Bind("In","start",T("Set in","设为起点"),"I",Run.SetIn);
             Bind("Out","end",T("Set out","设为终点"),"O",Run.SetOut);
             Bind("All",null,T("Full range","全段"),"",Run.Reset);
-            Bind("Loop","cycle",T("Loop","循环"),"L",() => Run.Loop=!Run.Loop);
+            Bind("Loop","cycle",T("Loop","循环"),"L",ToggleLoop);
+            SetupGif();
             foreach (string name in new[]{"Keep","In","Out"})
                 Btn(name).PreviewMouseLeftButtonDown+=delegate { if (Run.Playing) { Run.Pause(); Refresh(); } };
             var group=Item<StackPanel>("Speeds");
@@ -124,7 +129,11 @@ namespace CueReplay
             for (int i=0;i<rates.Length;++i)
             {
                 int index=i;
-                var speedButton = speeds[i] = UI.Button(rates[i].ToString(),"Plain",() => { speed=index; Refresh(); });
+                var speedButton = speeds[i] = UI.Button(rates[i].ToString(),"Plain",() => {
+                    if (gifMode) { gifSpeed=index; if (gifClip!=null) GifReminder(); }
+                    else { speed=index; gifSpeed=-1; }
+                    Refresh();
+                });
                 speedButton.MinWidth=33;
                 speedButton.Margin=new Thickness(1,0,1,0);
                 string name=rates[i]+T(" frames per second"," 帧/秒");
@@ -164,41 +173,64 @@ namespace CueReplay
             track.MouseLeftButtonUp+=delegate { track.ReleaseMouseCapture(); };
             track.MouseMove+=(o,e)=>{ if (track.IsMouseCaptured) Scrub(e.GetPosition(track).X); };
             Item<Image>("View").MouseLeftButtonDown+=delegate { Toggle(); Refresh(); };
-            timer.Tick+=delegate { if (!closed) { Run.Advance(); Refresh(); } };
-            Box.Loaded+=delegate { seek.Focus(); if (jump) JumpToPeak(); else Run.Start(); Refresh(); };
+            timer.Tick+=delegate {
+                if (closed) return;
+                if (gifMode) AdvanceGif(); else Run.Advance();
+                Refresh();
+            };
+            Box.Loaded+=delegate {
+                if (OpenGifOnLoad) { ToggleGif(); OpenGifOnLoad=false; }
+                else { seek.Focus(); if (jump) JumpToPeak(); else Run.Start(); }
+                Refresh();
+            };
             Box.PreviewKeyDown+=Shortcut;
-            Box.Deactivated+=delegate { Run.Pause(); Refresh(); };
+            Box.Deactivated+=delegate { gifPlaying=false; Run.Pause(); Refresh(); };
             Box.Closed+=delegate
             {
                 closed=true;
+                StopGif();
                 timer.Stop(); Run.Pause();
                 samples.Children.Clear();
-                Item<Image>("View").Source=null;
             };
             Refresh();
         }
 
-        private void Toggle() { if (Run.Playing) Run.Pause(); else Run.Start(); }
+        private void Back() { if (gifMode) ToggleGif(); else Box.Close(); }
+
+        private void Step(int offset)
+        {
+            if (gifMode) SeekGif(gifAt+offset);
+            else Run.Seek(Run.At+offset);
+        }
+
+        private void ToggleLoop()
+        {
+            if (gifMode) { gifLoop=!gifLoop; if (gifClip!=null) GifReminder(); }
+            else Run.Loop=!Run.Loop;
+        }
+
+        private void Toggle()
+        {
+            if (gifMode)
+            {
+                if (gifClip==null || gifSaving) return;
+                if (!gifPlaying && gifAt==gifClip.Count-1) gifAt=0;
+                gifPlaying=!gifPlaying;
+            }
+            else if (Run.Playing) Run.Pause();
+            else Run.Start();
+        }
 
         private void ToggleRegion()
         {
             if (region.IsEmpty) return;
-            areaOnly=!areaOnly;
-            shown=-1;
+            if (gifMode) { gifArea=!gifArea; PrepareGif(); }
+            else { areaOnly=!areaOnly; shown=-1; }
         }
 
         private BitmapSource Preview()
         {
-            var masked=render(Run.At,1280);
-            if (!areaOnly) return masked;
-            int w=masked.PixelWidth,h=masked.PixelHeight;
-            int x=Math.Max(0,Math.Min(w-1,(int)Math.Floor(region.Left*w)));
-            int y=Math.Max(0,Math.Min(h-1,(int)Math.Floor(region.Top*h)));
-            int right=Math.Max(x+1,Math.Min(w,(int)Math.Ceiling(region.Right*w)));
-            int bottom=Math.Max(y+1,Math.Min(h,(int)Math.Ceiling(region.Bottom*h)));
-            var crop=new CroppedBitmap(masked,new Int32Rect(x,y,right-x,bottom-y));
-            crop.Freeze();
-            return crop;
+            return GifClip.Crop(render(Run.At,1280),areaOnly?region:Rect.Empty);
         }
 
         private void JumpToPeak()
@@ -215,19 +247,28 @@ namespace CueReplay
 
         private void Shortcut(object sender, KeyEventArgs e)
         {
-            if (e.Key==Key.Escape) { if (!e.IsRepeat) Box.Close(); e.Handled=true; return; }
+            if (e.Key==Key.Escape) { if (!e.IsRepeat) Back(); e.Handled=true; return; }
+            if (gifMode && e.Key==Key.S && Keyboard.Modifiers==ModifierKeys.Control)
+            {
+                if (!e.IsRepeat) SaveGif();
+                e.Handled=true;
+                return;
+            }
             if (Keyboard.Modifiers!=ModifierKeys.None) return;
             if (e.IsRepeat && e.Key!=Key.Left && e.Key!=Key.Right) { e.Handled=true; return; }
+            if (gifMode && (e.Key==Key.I || e.Key==Key.O || e.Key==Key.P || gifSaving)) return;
+            if (e.Key==Key.Space && e.OriginalSource is CheckBox) return;
             switch (e.Key)
             {
+                case Key.G: ToggleGif(); break;
                 case Key.Space: Toggle(); break;
-                case Key.Left: Run.Seek(Run.At-1); break;
-                case Key.Right: Run.Seek(Run.At+1); break;
-                case Key.Home: Run.Seek(Run.First); break;
-                case Key.End: Run.Seek(Run.Last); break;
+                case Key.Left: Step(-1); break;
+                case Key.Right: Step(1); break;
+                case Key.Home: if (gifMode) SeekGif(0); else Run.Seek(Run.First); break;
+                case Key.End: if (gifMode) SeekGif(Run.Count); else Run.Seek(Run.Last); break;
                 case Key.I: if (Run.At<Run.Count-1) Run.SetIn(); break;
                 case Key.O: if (Run.At>0) Run.SetOut(); break;
-                case Key.L: Run.Loop=!Run.Loop; break;
+                case Key.L: ToggleLoop(); break;
                 case Key.P: JumpToPeak(); break;
                 case Key.Z: ToggleRegion(); break;
                 default:return;
@@ -270,6 +311,7 @@ namespace CueReplay
         internal void Refresh()
         {
             if (closed) return;
+            if (gifMode) { RefreshGif(); return; }
             if (shown!=Run.At)
             {
                 Item<Image>("View").Source=Preview();
@@ -291,24 +333,17 @@ namespace CueReplay
             Btn("Peak").IsEnabled=peak>=0;
             if (peak>=0)
                 Btn("Peak").ToolTip=T("Jump to the biggest change", "跳到变化最大处")+"   "+stamp(peak-1)+" → "+stamp(peak)+"   P";
-            Label("Range").Text=stamp(Run.First)+"   –   "+stamp(Run.Last);
-            string toggle=Run.Playing ? T("Pause","暂停") : T("Play","播放");
-            Glyph.Icon(Btn("Toggle"), Run.Playing?"pause":"play",toggle+"   Space");
-            AutomationProperties.SetName(Btn("Toggle"),toggle);
-            Btn("Loop").Style=UI.Style(Run.Loop?"Active":"Plain");
-            AutomationProperties.SetItemStatus(Btn("Loop"),Run.Loop?T("On","开"):T("Off","关"));
-            for (int i=0; i<rates.Length; i++)
-            {
-                speeds[i].Style=UI.Style(speed==i?"Active":"Plain");
-                AutomationProperties.SetItemStatus(speeds[i],speed==i?T("Selected","已选"):"");
-            }
-            Btn("Keep").IsEnabled=Run.CanTake;
-            if (Run.CanTake)
+            Label("Range").Text=stamp(Run.First)+T(" to "," 至 ")+stamp(Run.Last);
+            UI.Visible(Btn("Keep"),Run.Count>3);
+            Btn("Keep").IsEnabled=Run.Count>3 && Run.CanTake;
+            if (Btn("Keep").IsEnabled)
             {
                 var chosen=Run.Triplet();
                 Btn("Keep").ToolTip=T("Review frames ","回到复盘板查看第 ")+(chosen[0]+1)+" – "+(chosen[2]+1)+T(""," 帧");
             }
-            Label("Summary").Text=Run.Last-Run.First<2
+            Label("Summary").Text=Run.Count<=3
+                ? T("Select Export GIF to preview the range.","点「导出 GIF」预览所选片段。")
+                : Run.Last-Run.First<2
                 ? T("Extend the range to three frames or choose Full range.", "请将范围扩大到三帧，或点「全段」。")
                 : !Run.CanTake ? T("Move inside the range to take three frames.", "请移到选定范围内再取三帧。")
                 : peak<0 ? T("No clear change between samples in this range.", "此范围内的相邻采样画面没有明显变化。")
@@ -316,8 +351,23 @@ namespace CueReplay
                 : T("Bars show changes between samples. No audio or original speed.", "柱高表示相邻帧的变化。采样静帧无声播放，速度与原片无关。");
             Label("Summary").ToolTip=Label("Summary").Text;
             DrawTrack();
-            timer.Interval=TimeSpan.FromMilliseconds(1000/rates[speed]);
-            if (Run.Playing && Box.IsVisible) timer.Start(); else timer.Stop();
+            Transport(Run.Playing,Run.Loop,speed,1000/rates[speed]);
+        }
+
+        private void Transport(bool playing,bool loop,int speedIndex,int milliseconds)
+        {
+            string toggle=playing ? T("Pause","暂停") : T("Play","播放");
+            Glyph.Icon(Btn("Toggle"), playing?"pause":"play",toggle+"   Space");
+            AutomationProperties.SetName(Btn("Toggle"),toggle);
+            Btn("Loop").Style=UI.Style(loop?"Active":"Plain");
+            AutomationProperties.SetItemStatus(Btn("Loop"),loop?T("On","开"):T("Off","关"));
+            for (int i=0; i<rates.Length; i++)
+            {
+                speeds[i].Style=UI.Style(speedIndex==i?"Active":"Plain");
+                AutomationProperties.SetItemStatus(speeds[i],speedIndex==i?T("Selected","已选"):"");
+            }
+            timer.Interval=TimeSpan.FromMilliseconds(milliseconds);
+            if (playing && Box.IsVisible) timer.Start(); else timer.Stop();
         }
     }
 }

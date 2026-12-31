@@ -13,6 +13,7 @@
   let enlarged = -1;
   const originals = stills.map(s => [s.querySelector('img').src, s.querySelector('time').textContent]);
   const touch = window.matchMedia('(pointer:coarse)');
+  const pasteKey = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ V' : 'Ctrl + V';
   const backHint = () => touch.matches ? 'touchBack' : 'backHint';
   const scheme = window.matchMedia('(prefers-color-scheme: dark)');
   let chosenTheme = null;
@@ -20,6 +21,16 @@
   Object.assign(en, {
     swap: 'Swap images A and B', replace: 'Replace', image: 'Image', openLocal: 'Choose or drop two images',
     touchPhoto: 'from this device',
+    pastePair: 'Drop two images here, or paste screenshots one at a time with ',
+    pasteSecond: 'Choose the other image, or paste it with ',
+    chooseSide: 'Both images are set. Press A or B, then paste to replace that side.',
+    pasteInto: 'Paste here to replace image ', position: 'Position', opacity: 'Opacity',
+    copyColor: 'Copy preview color', copiedColor: 'Copied color', colorFallback: 'Select and copy the color code.',
+    pixelsOn: 'Close lens', probeLabel: 'Inspect a preview pixel. Press Enter to center.',
+    probeHelp: 'Drag to inspect. Use the arrow keys to move one pixel. Click a color to copy its code.',
+    probeTouch: 'Drag to inspect. Tap a color to copy its code.',
+    nextShot: 'Next screenshot', previousShot: 'Previous screenshot',
+    pixelHelp: 'The threshold applies to each pixel. A pixel turns amber if any red, green or blue channel differs by more than the threshold. The result is the percentage of changed pixels in the overlap, excluding the borders around each picture. Inspect pixels shows the same spot on both previews. Colors and coordinates come from the fitted previews. The lens and crosshair stay out of the PNG.',
     pickPair: 'Pick two together or one at a time.',
     needOne: 'Choose the other image to start comparing.',
     opening: 'Reading images in this tab…',
@@ -28,9 +39,9 @@
     tooBig: 'Use an image up to 20 MiB, 24 megapixels and 8192 pixels per side.',
     readError: 'Could not open the image. Save a fresh copy as PNG or JPEG and try again.',
     photos: 'How do I compare my own screenshots?',
-    photoGuide: 'Choose Compare my images, then open or drop two still PNG, JPEG or WebP files. Each can be up to 20 MiB, 24 megapixels and 8192 pixels per side. The page centers the pictures without stretching them and flattens transparency on a dark background. The comparison is a preview up to 1920 pixels on its longer side. A saved PNG includes this view, not the original files or filenames. Check the picture for private details before sharing.',
+    photoGuide: 'Choose Compare my images, then open, drop or paste two still PNG, JPEG or WebP images. To replace one, press A or B before pasting. Each can be up to 20 MiB, 24 megapixels and 8192 pixels per side. The page centers the pictures without stretching them and flattens transparency on a dark background. The comparison is a preview up to 1920 pixels on its longer side. A saved PNG includes this view, not the original files or filenames. Check the picture for private details before sharing.',
     differentSizes: 'Centered to fit. Dark margins are outside the image.',
-    diffHelp: 'Amber highlights changes in the overlap. Lower the threshold for smaller color shifts.',
+    diffHelp: 'Lower the threshold to highlight smaller changes in amber.',
     localSaving: 'Saving the visible comparison. Check it for private details before sharing.',
     localLimit: 'Preview up to 1920 px. Check for private details before sharing.',
     touchSlide: 'Swipe across the picture to compare the two frames.', touchBlend: 'Swipe left or right to change the blend.',
@@ -69,6 +80,14 @@
     openLocal: '选择或拖入两张图片', touchPhoto: '从本机选择',
     localTitle: '本地图片对比', exitLocal: '清空并返回', swap: '交换图片 A 和 B',
     private: '图片留在本页，不上传，不生成分享链接。', formats: '静态 PNG、JPEG 或 WebP，单张不超过 20 MiB、2400 万像素。',
+    pasteHere: '粘贴截图，直接在本页对比。', pastePair: '拖入两张图，或逐张粘贴 ', pasteSecond: '再选一张图片，或直接粘贴 ',
+    chooseSide: '两张图已就绪。先按 A 或 B，再粘贴即可更换对应图片。', pasteInto: '粘贴后更换图片 ',
+    magnify: '放大细看', pixelsOn: '收起放大镜', copyColor: '复制预览色值', copiedColor: '已复制色值',
+    colorFallback: '请选中并复制色值。', probeLabel: '选取预览像素，按回车键可居中。',
+    probeHelp: '拖动选点，方向键逐像素微调。点色值即可复制。', probeTouch: '拖动选点，轻点色值即可复制。',
+    nextShot: '下一张截图', previousShot: '上一张截图', overlap: '重叠区变化', position: '分界', opacity: '透明度',
+    pixelGuide: '差异里的两个百分比分别代表什么？',
+    pixelHelp: '阈值决定一个像素是否算作变化。红、绿、蓝任一通道的差值占满量程的比例超过阈值，该像素就会亮起。变化比例是亮起的像素在两图重叠区域里所占的百分比，留边不参与统计。「放大细看」显示两张预览图的同一位置，坐标和色值都来自对齐后的预览。保存的 PNG 不带放大镜和十字线。',
     image: '图片', choose: '选择图片', replace: '更换图片', drop: '或拖到这里',
     pickPair: '可一次选两张，也可分别选择。', needOne: '再选一张图片即可对比。',
     opening: '正在本地读取图片…', fileCount: '一次请选择一张或两张图片。',
@@ -76,8 +95,8 @@
     tooBig: '单图不能超过 20 MiB、2400 万像素，最长边不超过 8192 像素。',
     readError: '图片无法打开。请另存为 PNG 或 JPEG 后重试。',
     photos: '怎么对比自己的截图？',
-    photoGuide: '点「对比自己的图片」，选择或拖入两张静态 PNG、JPEG 或 WebP。每张不超过 20 MiB、2400 万像素，最长边不超过 8192 像素。两图等比居中，透明区域铺深色底。对比预览最长边不超过 1920 像素。保存的 PNG 包含当前对比视图，不附原始文件或文件名。分享前请检查画面中的隐私内容。',
-    diff: '差异', threshold: '阈值', diffHelp: '重叠区域的变化会显示为琥珀色。调低阈值，可看到更细微的色差。',
+    photoGuide: '点「对比自己的图片」，选择、拖入或粘贴两张静态 PNG、JPEG 或 WebP。要更换其中一张，先按 A 或 B 再粘贴。每张不超过 20 MiB、2400 万像素，最长边不超过 8192 像素。两图等比居中，透明区域铺深色底。对比预览最长边不超过 1920 像素。保存的 PNG 包含当前对比视图，不附原始文件或文件名。分享前请检查画面中的隐私内容。',
+    diff: '差异', threshold: '阈值', diffHelp: '调低阈值，更细微的变化也会以琥珀色亮起。',
     differentSizes: '两图等比居中，深色留边在画面之外。', localSaving: '正在保存当前对比图，分享前请检查隐私。',
     localLimit: '预览最长边 1920 像素，分享前请检查隐私。',
     guide: 'Windows 用法', title: '回看 12 秒，', second: '找到关键帧。',
@@ -89,6 +108,16 @@
     saving: '正在保存对比图，图片不含你的回答。', saveError: '保存失败，请等待图片加载完成后再试。',
     slideHelp: '拖动分界线对比两帧，← → 微调，双击居中。', mixHelp: '在画面上左右拖动调节叠影。百分比表示第一张画面的不透明度。',
     windowsTour: 'Windows 功能预览', showPlay: '回放', showMark: '标注', showRead: '读字',
+    showSteps: '步骤单', showFind: '搜字', showGif: '动图',
+    stepsTitle: '把关键几秒，留成步骤单。',
+    stepsHow: '收藏关键画面，按操作顺序排列。给每一步写一句提示，下一次尝试时，把步骤单置顶在旁边。',
+    stepsWhy: '一份离线网页就能在手机上翻看。拖回听招，还能继续修改。',
+    findTitle: '刚才那句提示在哪一帧？',
+    findHow: '按 Ctrl + Shift + F，选好画面中的语言，开始逐帧扫描。输入关键词，就能筛出读到这句话的画面。',
+    findWhy: '连续重复的文字会合并显示。核对原图后按 Enter 定位。识别在 Windows 本机完成，可能漏字。',
+    gifTitle: '用一张动图讲清变化。',
+    gifHow: '两张截图或一段回放都能做。按 Ctrl + G，调整范围和速度，也可以只保留黄框里的细节。',
+    gifWhy: '先在复盘板遮住昵称，再逐帧预览实际画面和文件大小。确认后保存为无声 GIF。',
     tourZoom: '放大实机截图', exitTour: '关闭预览',
     playTitle: '刚才哪一帧变了？',
     playHow: '把 MP4 拖进 Windows 版。点时间轴左侧的播放键，再按 P，就会停在相邻采样画面变化最大的地方。',
@@ -96,7 +125,7 @@
     markTitle: '把关键位置指给队友。',
     markHow: '按 Ctrl + S，给单帧、对比图或整张复盘图加箭头和序号。分享前，记得遮住昵称和聊天内容。',
     markWhy: '预览满意后直接复制图片，或另存为新 PNG。复盘图默认只带提问，你也可以选择换成回答。',
-    reading: '把漏看的小字读出来。', changes: '查看 v0.4.0 更新',
+    reading: '把漏看的小字读出来。', changes: '查看 v0.5.0 更新',
     recognize: '在 Windows 版点「框选读字」，圈住字幕、提示或菜单。先校对，再选中你想听的那一句。',
     local: '听招使用 Windows 已安装的文字识别语言。黑色遮挡会先生效。是否替换回答、是否朗读，都由你决定。',
     intro: '对照画面找出变化，', explain: '听一句提示再试一次。',
@@ -164,7 +193,7 @@
   function theme() {
     const dark = darkMode();
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#101419' : '#f5f7fa';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#101720' : '#f1f5fa';
     const label = dark ? words.light : words.dark;
     byId('theme').setAttribute('aria-label', label);
     byId('theme').title = label;
@@ -182,6 +211,9 @@
     all('[data-t]').forEach(el => { el.textContent = words[el.dataset.t]; });
     txt('language', words === zh ? 'English' : '中文');
     byId('localOpen').title = words.openLocal;
+    for (const key of all('[data-paste]')) key.textContent = pasteKey;
+    byId('tour-prev').setAttribute('aria-label',words.previousShot);
+    byId('tour-next').setAttribute('aria-label',words.nextShot);
     for (const [id, key] of Object.entries({ game:'alt', left:'left', right:'right', line:'answer', fallback:'prompt' }))
       byId(id).setAttribute('aria-label', words[key]);
     stills.forEach((s, i) => {
@@ -230,8 +262,8 @@
     message('playing');
     read(true);
   }
-  // Explicit local selection only. Never use the filename, read the
-  // clipboard or assign a file URL. Keep one bounded, flattened still per slot.
+  // Only handle files the user supplies. Ignore filenames, links and rich text.
+  // Keep one bounded, flattened still per slot. Never request clipboard access.
   const localDesk = byId('localDesk'), swap = byId('swap');
   const slots = [byId('slotA'),byId('slotB')];
   const sources = [byId('photoA'),byId('photoB')];
@@ -339,10 +371,13 @@
     if (!ready()) return;
     const w = Math.max(...photos.map(p=>p.image.width)), h = Math.max(...photos.map(p=>p.image.height));
     const aspect = Math.max(.55,Math.min(3.2,w/h));
-    const longest = Math.max(900,w,h);
+    // Preserve the pixel grid of small matching images. Only the exported
+    // sheet needs a minimum size so its captions stay legible.
+    const longest = Math.max(w,h);
     const width = Math.round(longest*Math.min(1,aspect)), height = Math.round(longest/Math.max(1,aspect));
     boxes = photos.map(({image},i)=>place(image,sources[i],width,height));
     wipe.style.setProperty('--aspect',width/height);
+    wipe.classList.toggle('pixelated',longest < 900);
   }
 
   function showSources() {
@@ -366,11 +401,16 @@
     hint.classList.toggle('error',!!issue);
     hint.textContent = issue ? words[issue] : pending ? words.opening :
       both ? '' : photos.some(Boolean) ? words.needOne : words.pickPair;
+    if (!issue && !pending && !both && !touch.matches) {
+      const key = document.createElement('kbd');
+      key.textContent = pasteKey;
+      hint.replaceChildren(photos.some(Boolean) ? words.pasteSecond : words.pastePair,key);
+    }
     hint.hidden = !hint.textContent;
     txt('formats',both ? words.localLimit : words.formats);
   }
 
-  function importPhotos(files,index) {
+  function importPhotos(files,index, pasted=false) {
     if (!local) return;
     const request = ++selection;
     if (!files.length || files.length > 2) {
@@ -388,6 +428,12 @@
       if (ticket !== generation) return;
       const next = [];
       try {
+        // Two rapid pastes can arrive before the first decode finishes.
+        // Never silently replace a full pair on an untargeted single paste.
+        if (pasted && files.length === 1 && ready() && index == null) {
+          if (request === selection) issue = 'chooseSide';
+          return;
+        }
         for (const file of files) {
           next.push(await decodeStill(file,ticket));
           if (ticket !== generation) return;
@@ -408,7 +454,7 @@
         if (ticket === generation) {
           pending--;
           layoutComparison();
-          if (!pending && !issue) (ready() ? divider : slots[photos.indexOf(null)]).focus({preventScroll:true});
+          if (!pending && !issue) (ready() ? (magnifying ? probe : divider) : slots[photos.indexOf(null)]).focus({preventScroll:true});
         }
       }
     });
@@ -416,6 +462,7 @@
   slots.forEach((slot,i) => {
     const picker = byId('file'+letters[i]);
     slot.onclick = () => picker.click();
+    slot.onblur = () => { if (local && !pending && !issue) showSources(); };
     picker.onchange = () => {
       const files = Array.from(picker.files);
       picker.value = '';
@@ -466,6 +513,16 @@
     }
   });
 
+  document.addEventListener('paste', event => {
+    if (event.defaultPrevented || flight || tour.open || event.target.closest?.('textarea,input:not([type=range]),[contenteditable]')) return;
+    const files = Array.from(event.clipboardData?.files || []);
+    if (!files.length || !files.some(file=>file.type.startsWith('image/'))) return;
+    event.preventDefault();
+    const focused = slots.indexOf(event.target.closest?.('.slot'));
+    if (!local) setLocal(true);
+    importPhotos(files, focused >= 0 && !pending ? focused : null, true);
+  });
+
   function pageTitle() {
     document.title = local ? words.localTitle+' · CueReplay' :
       words === zh ? '听招 CueReplay · Skydive 的 Windows 朗读与复盘助手' : 'CueReplay · A Windows companion for Skydive';
@@ -480,11 +537,14 @@
     boxes = [];
     resetDifference();
     sources.forEach(release);
+    for (const item of wipe.querySelectorAll('.badge')) item.textContent = '';
     slots.forEach(slot=>release(slot.querySelector('canvas')));
     wipe.style.removeProperty('--aspect');
+    wipe.classList.remove('pixelated');
   }
   function setLocal(show) {
     if (local === show) return;
+    closeLens();
     stop();
     if (flight) toggle(false);
     if (show) {
@@ -511,7 +571,7 @@
   byId('localOpen').onclick = () => setLocal(true);
   byId('leaveLocal').onclick = () => setLocal(false);
   window.addEventListener('pagehide', () => {
-    if (local) { clearPhotos(); layoutComparison(); }
+    if (local) { closeLens(); clearPhotos(); layoutComparison(); }
   });
 
   // Demo, flight results and local images share the comparison surface.
@@ -531,7 +591,190 @@
   const planes = () => local ? sources : [before,after];
   const loaded = () => local ? ready() : [before,after].every(im => im.complete && im.naturalWidth);
 
+  // Preview pixels are the common coordinate system for difference, both
+  // magnifiers and saving. Letterbox bars never count as an image change.
+  function overlap() {
+    if (!local) return {width:1440,height:810,x:0,y:0,w:1440,h:810};
+    const {width,height} = sources[0];
+    const x = Math.max(...boxes.map(r=>r.x)), y = Math.max(...boxes.map(r=>r.y));
+    const w = Math.min(...boxes.map(r=>r.x+r.w))-x, h = Math.min(...boxes.map(r=>r.y+r.h))-y;
+    return {width,height,x,y,w,h};
+  }
+  const lens = byId('lens'), lensToggle = byId('lensToggle'), probe = byId('probe');
+  const details = [byId('detailA'), byId('detailB')], colors = [byId('colorA'), byId('colorB')];
+  const scales = all('#scales button');
+  let magnifying = false, samplePoint = null, scale = 4, sampleCache = null;
+  let sampleRequest = 0, lensToken = 0;
+
+  function discardSamples() {
+    lensToken++;
+    cancelAnimationFrame(sampleRequest);
+    sampleRequest = 0;
+    if (sampleCache) sampleCache.forEach(release);
+    sampleCache = null;
+    details.forEach(release);
+    colors.forEach(button => {
+      button.querySelector('span').textContent = '';
+      button.style.removeProperty('--picked');
+      button.removeAttribute('aria-label');
+      button.removeAttribute('title');
+    });
+    txt('point','');
+    txt('adjust','');
+    probe.style.removeProperty('--px');
+    probe.style.removeProperty('--py');
+  }
+  function closeLens() {
+    magnifying = false;
+    samplePoint = null;
+    lens.hidden = probe.hidden = true;
+    duo.classList.remove('inspecting');
+    lensToggle.setAttribute('aria-pressed','false');
+    discardSamples();
+  }
+  // The built-in stills can be smaller than the comparison surface. Resample
+  // them once exactly like the difference view, then use nearest-neighbor.
+  function inspectionPlanes(width,height) {
+    if (local) return sources;
+    if (!sampleCache) sampleCache = planes().map(image => {
+      const plane = document.createElement('canvas');
+      plane.width = width;
+      plane.height = height;
+      plane.getContext('2d').drawImage(image,0,0,width,height);
+      return plane;
+    });
+    return sampleCache;
+  }
+  function showDetail() {
+    sampleRequest = 0;
+    if (!magnifying || !inComparison() || !loaded() || !samplePoint) return;
+    const {width,height} = overlap();
+    const {x,y} = samplePoint;
+    const images = inspectionPlanes(width,height);
+    txt('point','x '+x+'   y '+y);
+    probe.style.setProperty('--px',100*(x+.5)/width+'%');
+    probe.style.setProperty('--py',100*(y+.5)/height+'%');
+    details.forEach((canvas,index) => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext('2d',{willReadFrequently:true});
+      const cx = w>>1, cy = h>>1;
+      ctx.fillStyle = '#0a0d11';
+      ctx.fillRect(0,0,w,h);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(images[index],cx-(x+.5)*scale,cy-(y+.5)*scale,width*scale,height*scale);
+      const pixel = ctx.getImageData(cx,cy,1,1).data;
+      const hex = '#' + Array.from(pixel.subarray(0,3),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+      const button = colors[index], letter = frameKey()[index];
+      button.style.setProperty('--picked',hex);
+      button.querySelector('b').textContent = letter;
+      button.querySelector('span').textContent = hex;
+      button.title = words.copyColor+' '+letter+' '+hex;
+      button.setAttribute('aria-label',button.title);
+    });
+  }
+  function setPoint(x,y) {
+    if (!magnifying || !inComparison() || !loaded()) return;
+    const bounds = overlap();
+    samplePoint = {
+      x:clamp(Math.floor(x),bounds.x,bounds.x+bounds.w-1),
+      y:clamp(Math.floor(y),bounds.y,bounds.y+bounds.h-1)
+    };
+    lensToken++;
+    if (!sampleRequest) sampleRequest = requestAnimationFrame(showDetail);
+  }
+  function centerPoint() {
+    const area = overlap();
+    setPoint(area.x+area.w/2,area.y+area.h/2);
+  }
+  function refreshLens() {
+    const show = magnifying && loaded() && inComparison();
+    lens.hidden = probe.hidden = !show;
+    duo.classList.toggle('inspecting',show);
+    lensToggle.disabled = !loaded() || (!!pending && !magnifying);
+    lensToggle.setAttribute('aria-pressed',String(show));
+    lensToggle.querySelector('span').textContent = show ? words.pixelsOn : words.magnify;
+    lensToggle.title = lensToggle.querySelector('span').textContent+' (M)';
+    if (!show) return;
+    probe.setAttribute('aria-label',words.probeLabel);
+    if (samplePoint) setPoint(samplePoint.x,samplePoint.y);
+    else centerPoint();
+  }
+  function toggleLens() {
+    if (!inComparison() || (!magnifying && (pending || !loaded()))) return;
+    if (magnifying) closeLens();
+    else magnifying = true;
+    drawComparison();
+    const target = magnifying ? probe : lensToggle;
+    target.focus({preventScroll:true});
+    if (magnifying) duo.querySelector('.viewport').scrollIntoView({block:'nearest'});
+  }
+  lensToggle.onclick = toggleLens;
+  function locate(event) {
+    const box = probe.getBoundingClientRect();
+    const {width,height} = overlap();
+    setPoint((event.clientX-box.left)*width/box.width,(event.clientY-box.top)*height/box.height);
+  }
+  probe.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    probe.setPointerCapture(event.pointerId);
+    probe.focus({preventScroll:true});
+    locate(event);
+  };
+  probe.onpointermove = event => {
+    if (probe.hasPointerCapture(event.pointerId)) locate(event);
+  };
+  probe.onclick = event => { if (event.detail === 0 && !event.pointerType) centerPoint(); };
+  probe.onkeydown = event => {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing || !samplePoint) return;
+    const moveBy = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[event.key];
+    if (!moveBy) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 1;
+    setPoint(samplePoint.x+moveBy[0]*step,samplePoint.y+moveBy[1]*step);
+  };
+  for (const button of scales) button.onclick = () => {
+    scale = Number(button.dataset.scale);
+    for (const option of scales) option.setAttribute('aria-pressed',String(option === button));
+    if (!sampleRequest) showDetail();
+  };
+  colors.forEach(button => button.onclick = async () => {
+    if (!magnifying || pending || !loaded()) return;
+    if (sampleRequest) {
+      cancelAnimationFrame(sampleRequest);
+      showDetail();
+    }
+    const label = button.querySelector('span'), value = label.textContent;
+    if (!value) return;
+    const ticket = ++lensToken;
+    try {
+      await navigator.clipboard.writeText(value);
+      if (ticket === lensToken) txt('adjust',words.copiedColor+' '+value);
+    } catch {
+      if (ticket !== lensToken) return;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const selected = window.getSelection();
+      selected.removeAllRanges();
+      selected.addRange(range);
+      txt('adjust',words.colorFallback);
+    }
+  });
+  const observer = new ResizeObserver(() => {
+    if (magnifying && !sampleRequest) sampleRequest = requestAnimationFrame(showDetail);
+  });
+  details.forEach(canvas=>observer.observe(canvas));
+
   function resetDifference() {
+    discardSamples();
+    txt('changed','');
+    txt('pixelCount','');
+    byId('measure').hidden = true;
+    byId('measure').removeAttribute('title');
     diffCache = null;
     release(difference);
   }
@@ -543,12 +786,9 @@
     const painter = difference.getContext('2d',{willReadFrequently:true});
     if (!diffCache) {
       const [a,b] = planes();
-      const width = difference.width = local ? a.width : 1440;
-      const height = difference.height = local ? a.height : 810;
-      const x = local ? Math.max(...boxes.map(r=>r.x)) : 0;
-      const y = local ? Math.max(...boxes.map(r=>r.y)) : 0;
-      const w = local ? Math.min(...boxes.map(r=>r.x+r.w))-x : width;
-      const h = local ? Math.min(...boxes.map(r=>r.y+r.h))-y : height;
+      const {width,height,x,y,w,h} = overlap();
+      difference.width = width;
+      difference.height = height;
       const pixels = image => {
         painter.drawImage(image,0,0,width,height);
         return painter.getImageData(x,y,w,h);
@@ -567,9 +807,11 @@
     const cutoff = view.cutoff*255;
     if (diffCache.cutoff === cutoff) return;
     const out = output.data;
+    let changed = 0;
     for (let i = 0,p = 0; i < delta.length; i++,p+=4) {
       const d = delta[i], light = gray[i];
       if (d*100 > cutoff) {
+        changed++;
         out[p] = 255;
         out[p+1] = 154+(d*71>>8);
         out[p+2] = 36+(d*100>>8);
@@ -581,6 +823,21 @@
     }
     painter.putImageData(output,x,y);
     diffCache.cutoff = cutoff;
+    diffCache.changed = changed;
+  }
+
+  function measureDifference() {
+    const measure = byId('measure');
+    measure.hidden = !inDiff() || !diffCache;
+    if (measure.hidden) return;
+    const count = diffCache.changed, total = diffCache.delta.length;
+    const amount = Number((100*count/total).toFixed(2));
+    // Avoid rounding a small non-zero change to "0%" or an incomplete match to "100%".
+    const ratio = count && !amount ? '<0.01%' : count < total && amount === 100 ? '>99.99%' : amount+'%';
+    const pixels = count.toLocaleString('en-US')+' / '+total.toLocaleString('en-US')+' px';
+    txt('changed',ratio);
+    txt('pixelCount',pixels);
+    measure.title = words.overlap+' '+ratio+' ('+pixels+')';
   }
 
   function adjust() {
@@ -594,12 +851,14 @@
       wipe.style.setProperty('--at',value + '%');
       wipe.style.setProperty('--mix',value / 100);
     }
+    measureDifference();
     txt('fraction',(diff ? '' : a + ' ') + value + '%');
     divider.setAttribute('aria-valuetext',diff ? value+'%' : a+' '+value+'%, '+b+' '+(100-value)+'%');
     shareTicket++;
     byId('url').hidden = true;
     let hint = diff ? words.diffHelp : touch.matches ? (blend ? words.touchBlend : words.touchSlide) :
       (blend ? words.mixHelp : words.slideHelp);
+    if (magnifying) hint = touch.matches ? words.probeTouch : words.probeHelp;
     if (local && (boxes[0].w !== boxes[1].w || boxes[0].h !== boxes[1].h)) hint += ' '+words.differentSizes;
     if (byId('adjust').textContent !== hint) txt('adjust',hint);
     const edge = window.innerWidth <= 540 ? 25 : 15;
@@ -624,10 +883,13 @@
     wipe.classList.toggle('blended',view.mode === 'blend');
     difference.hidden = !diff;
     difference.setAttribute('aria-label',words.diff+' '+frameKey().split('').join(' / '));
-    byId('threshold').hidden = !diff;
+    refreshLens();
+    const useTrack = diff || magnifying;
+    byId('threshold').hidden = !useTrack;
+    byId('threshold').querySelector('label').textContent = diff ? words.threshold : view.mode === 'blend' ? words.opacity : words.position;
     wipe.querySelector('.seam').hidden = diff;
-    duo.classList.toggle('show-diff',diff);
-    const sliderParent = diff ? byId('threshold') : wipe;
+    duo.classList.toggle('show-track',useTrack);
+    const sliderParent = useTrack ? byId('threshold') : wipe;
     if (divider.parentElement !== sliderParent) sliderParent.append(divider);
     divider.value = diff ? view.cutoff : view.at;
     divider.setAttribute('aria-label',diff ? words.threshold : words[view.mode]+' '+frameKey().split('').join(' / '));
@@ -643,6 +905,7 @@
   function layoutComparison() {
     film.hidden = local || flight || comparing;
     duo.hidden = !inComparison();
+    if (duo.hidden && magnifying) closeLens();
     compareToggle.hidden = local || flight;
     if (local) showSources();
     if (!local) {
@@ -711,7 +974,8 @@
     if (!loaded()) { txt('adjust',words.saveError); return; }
     try {
       const [a,b] = planes();
-      const width = local ? a.width : 1440, height = local ? a.height : 810;
+      const stage = overlap(), fit = Math.max(1,900/Math.max(stage.width,stage.height));
+      const width = Math.round(stage.width*fit), height = Math.round(stage.height*fit);
       const image = document.createElement('canvas');
       image.width = width+48;
       image.height = height+144;
@@ -719,7 +983,8 @@
       const x = width * view.at / 100;
       paper.fillStyle = '#15181d';
       paper.fillRect(0,0,image.width,image.height);
-      if (inDiff()) paper.drawImage(difference,24,72);
+      if (fit > 1) paper.imageSmoothingEnabled = false;
+      if (inDiff()) paper.drawImage(difference,24,72,width,height);
       else {
         paper.save();
         paper.drawImage(b,24,72,width,height);
@@ -984,10 +1249,24 @@
   const arrows = { ArrowLeft:-1, ArrowRight:1, a:-1, d:1, A:-1, D:1 };
   const tour = byId('tour-zoom');
   const tourOptions = all('[data-show]');
+  function populateTour() {
+    const panel = byId('tour-image').querySelector('[data-panel]:not([hidden])');
+    const shot = panel.querySelector(words === zh ? '.zh-pic' : '.en-pic');
+    const clone = shot.cloneNode(false);
+    clone.removeAttribute('class');
+    tour.querySelector('img')?.remove();
+    tour.append(clone);
+    txt('tour-name',tourOptions.find(b=>b.dataset.show === panel.dataset.panel).textContent);
+  }
+  function stepTour(delta) {
+    const index = tourOptions.findIndex(b=>b.getAttribute('aria-pressed') === 'true');
+    tourOptions[(index+delta+tourOptions.length)%tourOptions.length].click();
+  }
   tourOptions.forEach((choice,index) => {
     choice.onclick = () => {
       for (const button of tourOptions) button.setAttribute('aria-pressed', button === choice);
       for (const panel of all('[data-panel]')) panel.hidden = panel.dataset.panel !== choice.dataset.show;
+      if (tour.open) populateTour();
     };
     choice.onkeydown = e => {
       if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
@@ -999,22 +1278,43 @@
       tourOptions[target].click();
     };
   });
-  byId('tour-image').onclick = () => {
-    const shot = byId('tour-image').querySelector('[data-panel]:not([hidden]) .' + (words === zh ? 'zh' : 'en') + '-pic');
-    const clone = shot.cloneNode(false);
-    clone.removeAttribute('class');
-    tour.append(clone);
-    tour.showModal();
+  byId('tour-image').onclick = () => { populateTour(); tour.showModal(); };
+  byId('tour-prev').onclick = () => stepTour(-1);
+  byId('tour-next').onclick = () => stepTour(1);
+  byId('tour-close').onclick = () => tour.close();
+  tour.onkeydown = event => {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
+    if (['ArrowLeft','ArrowRight'].includes(event.key)) {
+      event.preventDefault();
+      stepTour(arrows[event.key]);
+    }
   };
-  tour.onclick = () => tour.close();
-  tour.onclose = () => tour.querySelector('img')?.remove();
+  tour.onclick = e => { if (!e.target.closest('.tour-bar')) tour.close(); };
+  tour.onclose = () => { if (!tour.open) tour.querySelector('img')?.remove(); };
   document.addEventListener('keydown', e => {
     if (e.isComposing || tour.open || (e.target.closest('.read-feature') && e.key !== 'Escape')) return;
-    if (local) {
-      if (e.key === 'Escape') setLocal(false);
+    const shortcut = !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat &&
+      !e.target.closest('textarea,input:not([type=range]),[contenteditable],summary');
+    if (inComparison() && ((e.key === 'Escape' && magnifying) || (shortcut && e.key.toLowerCase() === 'm'))) {
+      e.preventDefault();
+      toggleLens();
       return;
     }
-    if (e.key === 'Escape') {
+    if (local) {
+      if (e.key === 'Escape' && !e.repeat) setLocal(false);
+      else if (shortcut && !pending && /^[ab]$/i.test(e.key)) {
+        e.preventDefault();
+        issue = '';
+        const letter = e.key.toUpperCase();
+        slots[letters.indexOf(letter)].focus();
+        const hint = byId('importStatus');
+        hint.hidden = false;
+        hint.classList.remove('error');
+        hint.textContent = words.pasteInto+letter;
+      }
+      return;
+    }
+    if (e.key === 'Escape' && !e.repeat) {
       stop();
       if (flight) { toggle(false); byId('fly').focus({preventScroll:true}); }
       else if (comparing) compareFrames(false);

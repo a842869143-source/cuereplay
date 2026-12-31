@@ -28,12 +28,24 @@ namespace CueReplay
             On("Commands", ShowActions);
             On("Paste", PasteMaterial);
             On("PlayFrames", PlayFrames);
+            On("WordSearch", SearchWords);
+            On("Steps", OpenSteps);
+            On("Gif", ExportGif);
             Main.PreviewKeyDown += delegate(object o, KeyEventArgs e)
             {
-                if (dialog || done || e.Handled || Keyboard.Modifiers != ModifierKeys.Control) return;
+                if (dialog || done || e.Handled) return;
+                if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && !focus && CanImportMaterial && !board.Empty)
+                {
+                    if (e.Key == Key.F) { e.Handled=true; if (!e.IsRepeat) SearchWords(); }
+                    else if (e.Key == Key.B) { e.Handled=true; if (!e.IsRepeat) OpenSteps(); }
+                    return;
+                }
+                if (Keyboard.Modifiers != ModifierKeys.Control) return;
                 if (e.Key == Key.K) { e.Handled = true; if (!e.IsRepeat) ShowActions(); return; }
                 if (focus || e.IsRepeat || !CanImportMaterial) return;
                 if (e.Key == Key.O) { e.Handled = true; Import(); }
+                else if (e.Key == Key.B && !board.Empty) { e.Handled = true; Bookmark(board.Selected); }
+                else if (e.Key == Key.G && board.Frames.Length >= 2) { e.Handled = true; ExportGif(); }
                 else if (e.Key == Key.S && !board.Empty) { e.Handled = true; SaveCard(); }
                 else if (e.Key == Key.D && board.Picks.Length > 1) { e.Handled = true; Inspect(false); }
                 else if (e.Key == Key.R && !board.Empty) { e.Handled = true; Inspect(true); }
@@ -55,15 +67,19 @@ namespace CueReplay
             {
                 actions.Add(new BoardAction("split","Compare frames","对比画面","Ctrl+D","split blend 分屏 叠影 比较",() => Inspect(false)));
                 actions.Add(new BoardAction("diff","Highlight differences","高亮差异","","diff changes 变化 找不同 对比",() => Inspect(false,true)));
+                actions.Add(new BoardAction("animation","Export animated GIF","导出 GIF 动图","Ctrl+G","clip loop animation 选段 动画",ExportGif));
             }
             if (has)
             {
                 actions.Add(new BoardAction("text","Read text in a frame","框选读字","Ctrl+R","ocr copy 文字识别 提取文字 复制文字",() => Inspect(true)));
+                actions.Add(new BoardAction("wordSearch","Find text across frames","逐帧搜字","Ctrl+Shift+F","search subtitle ocr subtitles 字幕 搜索 查找 文字",SearchWords));
+                actions.Add(new BoardAction("bookmark","Bookmark frame","收藏当前帧","Ctrl+B","save step mark collect 书签 标记 加入步骤",() => Bookmark(board.Selected)));
+                actions.Add(new BoardAction("steps","Open step guide","整理步骤单","Ctrl+Shift+B","steps notes bookmark export html record list pin reference 长图 书签 导出网页 步骤 说明 置顶小窗",OpenSteps));
                 actions.Add(new BoardAction("annotate","Mark & export","标注与导出","Ctrl+S","png save arrow copy image 箭头 保存图片 复制图片 序号 单帧",SaveCard));
             }
             if (idle)
             {
-                actions.Add(new BoardAction("folder","Open MP4 or images","打开视频或截图","Ctrl+O","file import png jpg 导入 文件 录像",Import));
+                actions.Add(new BoardAction("folder","Open a video, images or a saved guide","打开视频、截图或步骤单","Ctrl+O","file import mp4 png jpg html reopen steps 导入 文件 录像 网页 恢复步骤",Import));
                 actions.Add(new BoardAction("paste","Paste screenshot or files","粘贴截图或文件","Ctrl+V","clipboard image 剪贴板 图片",PasteMaterial));
                 actions.Add(new BoardAction("record","Choose a window","选取窗口","","record capture 录制 选择 采样",PickWindow));
             }

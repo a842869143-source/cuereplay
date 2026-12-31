@@ -15,7 +15,7 @@ namespace CueReplay
 
         internal FrameRun(int count)
         {
-            if (count < 3 || count > Ring.MaximumFrames) throw new ArgumentOutOfRangeException("count");
+            if (count < 2 || count > Ring.MaximumFrames) throw new ArgumentOutOfRangeException("count");
             Count = count;
             Reset();
         }

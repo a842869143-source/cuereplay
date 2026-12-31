@@ -51,6 +51,8 @@
               <Button Name="Compare" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
               <Border Name="InspectLine" Style="{DynamicResource Line}" Margin="1,0"/>
               <Button Name="Extract" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
+              <Border Style="{DynamicResource Line}" Margin="1,0"/>
+              <Button Name="WordSearch" Style="{DynamicResource Plain}" Foreground="{DynamicResource Harbor}" Padding="11,4"/>
             </StackPanel>
           </Border>
           <Button Name="Blank" Style="{DynamicResource Nav}"/>
@@ -125,11 +127,16 @@
           <Button Name="Focus" Style="{DynamicResource Plain}"/>
           <Button Name="Card" Style="{DynamicResource Active}" Margin="8,0,0,0" FontWeight="SemiBold"/>
         </StackPanel>
-        <StackPanel Name="Transport" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Name="Back" Style="{DynamicResource Nav}" Margin="-4,0,0,0"/>
-          <TextBlock Name="FrameCount" Margin="6,0" FontFamily="{DynamicResource Numbers}" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Muted}"/>
-          <Button Name="Next" Style="{DynamicResource Nav}"/>
-          <Border Name="HintDivider" Style="{DynamicResource Line}" Margin="9,0,13,0"/>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel Name="Transport" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Name="Back" Style="{DynamicResource Nav}" Margin="-4,0,0,0"/>
+            <TextBlock Name="FrameCount" Margin="6,0" FontFamily="{DynamicResource Numbers}" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Muted}"/>
+            <Button Name="Next" Style="{DynamicResource Nav}"/>
+            <Border Style="{DynamicResource Line}" Margin="5,0,9,0"/>
+          </StackPanel>
+          <Button Name="Steps" Style="{DynamicResource Plain}" Background="{DynamicResource SeaWash}" Foreground="{DynamicResource Sea}" FontWeight="SemiBold" Padding="10,4"/>
+          <Button Name="Gif" Style="{DynamicResource Plain}" Margin="5,0,0,0" Padding="8,4" Content="GIF"/>
+          <Border Name="HintDivider" Style="{DynamicResource Line}" Margin="7,0,10,0"/>
         </StackPanel>
         <TextBlock Name="Tip" Style="{DynamicResource Caption}" Margin="0,0,6,0"/>
       </DockPanel>

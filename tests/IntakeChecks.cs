@@ -41,7 +41,7 @@ namespace CueReplay
                 var samples = new[] { 3*24+5, 3*24+18, 10*24+5, 10*24+18 };
                 bool upright = samples.Select((p,j) =>
                     Math.Abs(frame.Signature[p*3] - (35 + (corners[i][j] - '0') * 60)) < 12).All(x => x);
-                using (var data = new MemoryStream(frame.Jpeg, false))
+                using (var data = new MemoryStream(frame.Encoded, false))
                 using (var result = System.Drawing.Image.FromStream(data))
                     Checks.Is(frame.Width == (swap ? h : w) && frame.Height == (swap ? w : h) && upright &&
                         original.SequenceEqual(File.ReadAllBytes(path)) && !result.PropertyIdList.Contains(0x0112),

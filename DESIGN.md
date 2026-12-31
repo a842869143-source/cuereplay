@@ -6,23 +6,35 @@ colors:
   on-amber: "#281B08"
   danger: "#B83239"
   focus-ink: "#9CCAFF"
-  paper: "#10151C"
-  chrome: "#192029"
-  field: "#0C1118"
-  raised: "#262F3B"
-  edge: "#384454"
-  rule: "#2C3642"
+  paper: "#101720"
+  chrome: "#18222F"
+  field: "#0B111A"
+  raised: "#253243"
+  edge: "#425268"
+  rule: "#2C3A4C"
+  saved-step: "#80E0D5"
+  saved-wash: "#19393D"
+  saved-flag: "#73E1D3"
   harbor: "#F4F7FB"
   muted: "#C5CFDE"
   dim: "#A5B3C6"
   stage: "#070C12"
-  daylight-paper: "#F4F6FA"
-  daylight-chrome: "#FDFDFE"
+  daylight-paper: "#F1F5FA"
+  daylight-chrome: "#FFFFFF"
+  daylight-saved: "#006861"
+  daylight-saved-wash: "#D5F3EF"
   daylight-harbor: "#152032"
   daylight-accent: "#864704"
   daylight-accent-border: "#BB6A0D"
   daylight-focus-ink: "#205FB1"
 typography:
+  web:
+    fontFamily: "Outfit, Segoe UI, Microsoft YaHei UI"
+    fontSize: "16px"
+  web-title:
+    fontFamily: "Outfit, Segoe UI, Microsoft YaHei UI"
+    fontSize: "56px"
+    fontWeight: 760
   title:
     fontFamily: "Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI"
     fontSize: "22px"
@@ -109,6 +121,11 @@ Use the hand-drawn paths in `Glyph`. Buttons scale a 24-unit drawing to 17 units
 - **Dialogs.** Keep the title and action row visible as the body scrolls. Separate the footer with a thin divider.
 - **Voice.** Keep Read aloud beside the reply. Press Enter to start. The button says Play now while waiting for microphone release. During speech, it turns red and says Stop.
 - **Find a change.** The amber outline marks the area to compare. Keep this reminder in the heading even when the toolbar hint no longer fits.
+- **Step editor.** Keep the time next to each thumbnail. Number selected frames in reading order. Use mint for saved positions on the timeline, amber for the frame being edited and a visible focus ring for keyboard navigation. A time label and a number must still identify the frame without color.
+- **Pinned guide.** Give the image the largest area. Keep the current step, note, previous and next buttons readable while the editor is hidden. Return focus to the same step on exit.
+- **Text search.** Keep the region and language near Start. Group consecutive hits with their times, show progress during a scan and preserve the correction field when copying a result.
+- **GIF preview.** Show the actual encoded result along with its frame count, dimensions, duration and byte size. Keep crop, timing and repeat controls outside the image.
+- **Browser comparison.** Couple the two loupes to a single point. Put color values and comparison coverage outside the canvas used for saving.
 
 ## Do's and Don'ts
 - Do check English and Simplified Chinese in both themes at normal and compact sizes.

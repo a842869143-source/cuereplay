@@ -46,7 +46,7 @@ namespace CueReplay
             if (target == Main && !focus && !board.Empty)
             {
                 foreach (var button in new[]{ Btn("Commands"),Btn("Record"),Btn("Import"),Btn("Paste"),Btn("Compare"), Btn("Extract"), Btn("Edit"), Btn("Focus"), Btn("Card"), Btn("Undo"),
-                    Btn("Alternative"), Btn("NewBox"), Btn("FindArea"), Btn("Read"), Btn("Ask"), modes[0], modes[1], modes[2], modes[3] })
+                    Btn("Steps"),Btn("WordSearch"),Btn("Gif"),Btn("Alternative"), Btn("NewBox"), Btn("FindArea"), Btn("Read"), Btn("Ask"), modes[0], modes[1], modes[2], modes[3] })
                 {
                     if (button.Visibility != Visibility.Visible) continue;
                     var label = (ContentPresenter)button.Template.FindName("Label",button);
@@ -95,7 +95,7 @@ namespace CueReplay
             Directory.CreateDirectory("build/screens");
             Directory.CreateDirectory("build/practice");
             foreach (int index in board.Picks)
-                File.WriteAllBytes("build/practice/f" + index + ".jpg", board.Frames[index].Jpeg);
+                File.WriteAllBytes("build/practice/f" + index + ".jpg", board.Frames[index].Encoded);
             foreach (bool zh in new[] { false, true })
             {
                 prefs.Chinese = zh;
@@ -139,6 +139,9 @@ namespace CueReplay
                 RenderActions(lang);
                 RenderMarkup(lang);
                 RenderPlayback(lang);
+                RenderGif(lang);
+                RenderSteps(lang);
+                RenderReference(lang);
                 Brush dark = UI.Brush("Paper");
                 SetTheme(true);
                 using (var inspector = CreateInspector(false))
@@ -150,6 +153,9 @@ namespace CueReplay
                 Snapshot(Main, "build/screens/board-light-" + lang + ".png", 1140, 666, 1);
                 RenderMarkup("light-" + lang);
                 RenderPlayback("light-" + lang);
+                RenderGif("light-" + lang);
+                RenderSteps("light-" + lang);
+                RenderReference("light-" + lang);
                 bool light = Find<Grid>("Root").Background == UI.Brush("Paper") && UI.Brush("Paper") != dark;
                 SetTheme(false);
                 Checks.Is(light && UI.Brush("Paper") == dark && answer.Text == Cue(zh),

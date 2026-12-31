@@ -237,7 +237,7 @@ namespace CueReplay
             Switch(read ? frame : pair, true, initial);
         }
 
-        private static string LanguageLabel(string tag)
+        internal static string LanguageLabel(string tag)
         {
             if (tag.StartsWith("zh-Hans", StringComparison.OrdinalIgnoreCase)) return "简体中文";
             if (tag.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase)) return "繁體中文";

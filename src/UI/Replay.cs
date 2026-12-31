@@ -142,7 +142,22 @@ namespace CueReplay
             bool tiny = w > 0 && w < 920;
             foreach (var name in new[] { "FindArea", "Edit", "Card", "Focus", "Alternative", "Undo" })
                 Btn(name).Padding = new Thickness(crowded ? 7 : 10,4,crowded ? 7 : 10,4);
-            bool hint = !crowded || (!CanRestorePicks && cover.Count == 0 && !tiny) || board.Frames.Length <= 3;
+            bool hint = !crowded || board.Frames.Length <= 3;
+            bool shortIntake = w > 0 && w < 1010 && !board.Empty;
+            string[] names = {"Import","Paste"};
+            string[] labels = {T("Open","打开"),T("Paste","粘贴")};
+            for (int k=0; k<names.Length; k++)
+            {
+                Btn(names[k]).Content = shortIntake ? null : labels[k];
+                AutomationProperties.SetName(Btn(names[k]),labels[k]);
+            }
+            if (crowded && cover.Count>0)
+                Glyph.Icon(Btn("Undo"),"undo",T("Undo mask","撤销遮挡"));
+            else
+            {
+                Btn("Undo").ClearValue(AutomationProperties.NameProperty);
+                Btn("Undo").Content = T("Undo mask","撤销遮挡");
+            }
             if (!board.Empty)
             {
                 var scene = Label("SceneInfo");
@@ -271,8 +286,9 @@ namespace CueReplay
             }
         }
 
-        private void Replace(Board fresh, bool demo)
+        private void Replace(Board fresh, bool demo, bool append=false)
         {
+            if (!append) steps.Clear();
             ResetIntake(fresh);
             if (focus) ReturnToEdit();
             ClearAnswer();
@@ -294,6 +310,7 @@ namespace CueReplay
             {
                 var shot = new Shot(i);
                 shot.Select += Select;
+                shot.Bookmark += Bookmark;
                 shot.KeyDown += ScrubKey;
                 shot.Enlarge += index => { Present(expanded == index ? -1 : index); };
                 shot.BoxDrawn += UseBox;
@@ -336,6 +353,29 @@ namespace CueReplay
             RefreshMarks();
         }
 
+        // Bookmarks and OCR hits refer to a source index, independent of A/B/C.
+        // Prefer the active slot if it can reach the index without crossing a neighbour.
+        private void RevealFrame(int index)
+        {
+            if (board == null || index < 0 || index >= board.Frames.Length || focus) return;
+            HidePreview();
+            finding = masking = false;
+            int slot = Array.IndexOf(board.Picks,index);
+            if (slot < 0)
+            {
+                int gap = ~Array.BinarySearch(board.Picks,index);
+                int left = Math.Max(0,gap-1), right = Math.Min(gap,board.Picks.Length-1);
+                slot = board.Selected == left || board.Selected == right ? board.Selected :
+                    Math.Abs(board.Picks[left]-index) <= Math.Abs(board.Picks[right]-index) ? left : right;
+                SavePicks();
+                options = null;
+                optionIndex = 0;
+                board.Picks[slot] = index;
+                PaintFrame(slot);
+            }
+            Select(slot);
+        }
+
         private void Step(int delta)
         {
             if (!board.Empty) MoveTo(board.Picks[board.Selected] + delta);
@@ -348,6 +388,12 @@ namespace CueReplay
             {
                 e.Handled = true;
                 if (!e.IsRepeat) PlayFrames();
+                return;
+            }
+            if (e.Key == Key.M && CanImportMaterial && !board.Empty)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) Bookmark(sender is Shot ? Array.IndexOf(shots,(Shot)sender) : board.Selected);
                 return;
             }
             if (e.Key == Key.Left || e.Key == Key.Right)
@@ -427,9 +473,15 @@ namespace CueReplay
             UI.Visible(Find<Grid>("Film"), !focus && board.Frames.Length > 3);
             UI.Visible(Find<StackPanel>("Transport"), !focus && board.Frames.Length > 3);
             UI.Visible(Find<DockPanel>("Tools"), any && !focus);
+            RefreshSteps();
+            UI.Visible(Btn("Gif"), !focus && board.Frames.Length>=2);
+            Glyph.Set(Btn("Gif"),"animation");
+            Btn("Gif").ToolTip = T("Export an animated GIF   Ctrl+G", "导出 GIF 动图   Ctrl+G");
+            AutomationProperties.SetName(Btn("Gif"),T("Export animated GIF","导出 GIF 动图"));
+            AutomationProperties.SetAcceleratorKey(Btn("Gif"),"Ctrl+G");
             UI.Visible(Btn("FindArea"), board.Frames.Length > 3);
             UI.Visible(Btn("Alternative"), options != null && options.Length > 1 && !masking && !finding);
-            UI.Visible(Btn("NewBox"),CanRestorePicks && !finding && !masking);
+            UI.Visible(Btn("NewBox"),board.Frames.Length>3 && CanRestorePicks && !finding && !masking);
             Glyph.Icon(Btn("NewBox"),"scan",T("Find a change in a new area   Ctrl+F","重新框选找变化   Ctrl+F"));
             if (options != null)
                 Btn("Alternative").Content = T("Next change  ", "换一个  ") + (optionIndex+1) + "/" + options.Length;
@@ -454,6 +506,7 @@ namespace CueReplay
             {
                 bool chosen = !focus && i == board.Selected;
                 shots[i].SetState(chosen, masking, chosen ? verb : "", finding, focus || masking || finding ? Rect.Empty : region);
+                shots[i].SetBookmark(steps.Find(board.Picks[i]),!focus && !finding && !masking,prefs.Chinese);
                 UI.Visible(shots[i], expanded < 0 || expanded == i);
                 shots[i].ToolTip = finding ? T("Drag around the area to compare.", "拖动圈出要比较的区域。") : masking ? T("Drag to cover an area", "拖动框选遮挡区域") :
                     T("Double-click to zoom", "双击放大或还原");
@@ -555,6 +608,7 @@ namespace CueReplay
                 last = left;
                 canvas.Children.Add(stem); canvas.Children.Add(flag);
             }
+            StepMarkers(canvas,width);
         }
 
         private void ReplayLabels()
@@ -564,7 +618,8 @@ namespace CueReplay
             UI.Visible(Label("SceneTitle"), true);
             Label("SceneTitle").Text = busy ? T("Buffering", "正在采样") : focus ? T("Clean view", "专注复盘") :
                 !any ? T("New replay", "新建复盘") : sample ? T("Practice flight", "飞行示例") :
-                board.Video ? T("Video replay","视频复盘") : board.Imported ? T("Screenshots","截图复盘") :
+                board.Video ? T("Video replay","视频复盘") : board.Frames[0].OriginalStamp!=null ? T("Step guide","步骤单复盘") :
+                board.Imported ? T("Screenshots","截图复盘") :
                 T("Window replay","窗口复盘");
             UI.Visible(Find<Border>("SceneTag"), any || busy);
             if (busy)
@@ -576,6 +631,9 @@ namespace CueReplay
             Btn("Compare").Content = T("Compare", "对比");
             Btn("Compare").ToolTip = T("Split, blend or highlight differences   Ctrl+D", "分屏、叠影或高亮差异   Ctrl+D");
             Btn("Extract").Content = T("Read text", "框选读字");
+            Btn("WordSearch").Content = T("Find text", "逐帧搜字");
+            Btn("WordSearch").ToolTip = T("Find text across frames   Ctrl+Shift+F", "搜索各帧出现过的文字   Ctrl+Shift+F");
+            Glyph.Set(Btn("WordSearch"),"wordSearch");
             Btn("Extract").ToolTip = T("Select, check and hear text with Windows OCR", "用 Windows 识别画面文字，校对后朗读");
             Glyph.Set(Btn("Compare"), "split");
             Glyph.Set(Btn("Extract"), "text");
@@ -618,11 +676,11 @@ namespace CueReplay
             if (!any)
             {
                 Label("EmptyTitle").Text = busy ? T("Return to the selected window", "切回选中的窗口") :
-                    T("Drop a video or screenshots here", "把视频或截图拖到这里");
+                    T("Drop a replay here", "把复盘素材拖到这里");
                 Label("EmptyText").Text = busy ? T("Only the most recent 12 seconds stay in memory. Capture ends after 10 minutes.",
                     "只在内存里滚动保留最近 12 秒。10 分钟后停止采样。") :
-                    T("Drop one MP4 or up to 12 PNG or JPEG images. Press Ctrl+V to paste a screenshot.",
-                      "支持 1 段 MP4 或 1–12 张 PNG、JPEG 图片。也可以按 Ctrl+V 粘贴截图。");
+                    T("One MP4, up to 12 PNG or JPEG images or a saved guide. Ctrl+V pastes a screenshot.",
+                      "支持一段 MP4、最多 12 张 PNG 或 JPEG、听招步骤单。按 Ctrl+V 粘贴截图。");
             }
             RefreshMarks();
             Ticks();

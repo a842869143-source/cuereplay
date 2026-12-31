@@ -64,7 +64,7 @@ namespace CueReplay
             var commands = Commands();
             Checks.Is(BoardAction.Find(commands,"diff").Any(x=>x.Icon=="diff") &&
                 BoardAction.Find(commands,"复制 图片").Any(x=>x.Icon=="annotate") &&
-                BoardAction.Find(commands,"oCr").Single().Icon=="text" &&
+                BoardAction.Find(commands,"oCr").Select(x=>x.Icon).OrderBy(x=>x).SequenceEqual(new[]{"text","wordSearch"}) &&
                 BoardAction.Find(commands,"ctrl+k-fake").Length==0,"action search in both languages and multiple terms");
             var search=new ActionPicker(prefs,commands);
             search.Query.Text="Ctrl+D";

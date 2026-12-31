@@ -42,48 +42,53 @@ const glyph = id => `<svg viewBox="0 0 24 24">${glyphs[id]}</svg>`;
 function cover(kind, dark, zh, compact=false) {
   const release = kind==='release', social = kind==='social';
   const theme = dark ? 'dusk' : 'day', lang = zh ? 'zh' : 'en';
-  const text = zh ? '回看 12 秒。<br>把关键一帧标出来。'
-    : 'Replay 12 seconds.<br>Mark the moment.';
-  const sub = release ? `<div class="version">${glyph('win')} Windows x64 <b></b> v0.4.0</div>`
-    : `<div class="lead">${text}</div>`;
+  const title = zh ? '找到关键帧，<br><span>做成步骤单。</span>'
+    : 'Find the cue.<br><span>Show the steps.</span>';
+  const line = release ? glyph('win')+'Windows x64 <i></i> v0.5.0'
+    : zh ? '12 秒回放 <i></i> 逐帧搜字 <i></i> GIF 导出'
+         : '12s replay <i></i> Text search <i></i> GIF export';
   return pageFor(`
-    article{width:1120px;height:460px;border-radius:18px;color:${dark?'#fff':'#0c213a'};
+    article{width:1120px;height:470px;border-radius:18px;color:${dark?'#fff':'#0c213a'};
       background:url("art/horizon-${theme}.webp") center / cover}
     article::before{content:"";position:absolute;inset:0;z-index:-1;
-      background:linear-gradient(103deg,${dark?'#03132744 22%,#02162c46 36%':'#f8fcff77 22%,#fafbff44 36%'},transparent 63%)}
-    .copy{position:absolute;left:54px;top:${release?145:113}px}
-    .mark{display:flex;align-items:center;gap:15px;font-size:75px;font-weight:760;letter-spacing:-2.5px;line-height:1}
-    .mark img{width:72px;filter:drop-shadow(0 5px 10px #07192b20)}
-    .lead{font-weight:${zh?570:520};font-size:${zh?36:39}px;line-height:${zh?1.32:1.14};letter-spacing:-.8px;margin:27px 0 0 2px}
-    .version{display:flex;align-items:center;gap:13px;font-size:33px;font-weight:510;margin:22px 0 0 3px}
-    .version svg{width:30px}
-    .version b{width:5px;height:5px;border-radius:50%;background:currentColor}
-    .app,.detail{position:absolute;box-shadow:0 22px 45px -12px #020d20a8,0 0 0 1px #fff4;border-radius:12px}
-    .app{width:531px;right:43px;top:36px}
-    .detail{width:228px;right:411px;top:277px;box-shadow:0 14px 32px -6px #020d2099,0 0 0 1.5px #a4b6c9aa;border-radius:9px}
+      background:linear-gradient(98deg,${dark?'#031327ec 0%,#03132796 32%':'#f5fbffdf 0%,#f6fbffac 34%'},transparent 65%)}
+    .copy{position:absolute;left:53px;top:79px}
+    .mark{display:flex;align-items:center;gap:12px;font-size:45px;font-weight:740;letter-spacing:-1.55px;line-height:1}
+    .mark img{width:47px;filter:drop-shadow(0 4px 10px #07192b20)}
+    .title{font-weight:${zh?730:690};font-size:${zh?54:55}px;line-height:${zh?1.24:1.06};letter-spacing:${zh?0:-1.65}px;margin:40px 0 0 -1px}
+    .title span{color:${dark?'#ffce82':'#124c53'}}
+    .line{display:flex;align-items:center;gap:12px;font-size:${zh?20:21}px;font-weight:510;margin:32px 0 0 2px}
+    .line svg{width:21px}
+    .line i{width:4px;height:4px;border-radius:50%;background:currentColor}
+    .app,.detail{position:absolute;box-shadow:0 22px 45px -12px #020d20a8,0 0 0 1px #ffffff65;border-radius:12px}
+    .app{width:562px;right:39px;top:39px}
+    .detail{width:205px;right:451px;top:267px;box-shadow:0 14px 32px -6px #020d2099,0 0 0 1px #e7eef9aa;border-radius:8px}
     ${compact ? `
-    article{width:640px;height:680px;border-radius:0;background-position:49% center}
-    article::before{background:linear-gradient(${dark?'#041834bc 12%,#0719308a 26%':'#f7fbffd9 12%,#f7fbff91 26%'},transparent 54%)}
-    .copy{top:${release?53:36}px;left:0;width:100%;text-align:center}
-    .mark{justify-content:center;font-size:70px;letter-spacing:-2.1px;gap:15px}
-    .mark img{width:69px}
-    .lead{font-size:32px;line-height:1.19;letter-spacing:-.4px;margin:16px 0 0}
-    .version{justify-content:center}
-    .app{top:225px;right:39px;width:538px}
-    .detail{top:495px;right:376px;width:231px}
+    article{width:640px;height:714px;border-radius:0;background-position:48% center}
+    article::before{background:linear-gradient(${dark?'#041834d3 10%,#0719309a 28%':'#f7fbffe5 10%,#f7fbffb8 29%'},transparent 57%)}
+    .copy{top:36px;left:0;width:100%;text-align:center}
+    .mark{justify-content:center;font-size:50px;letter-spacing:-1.8px;gap:13px}
+    .mark img{width:52px}
+    .title{font-size:39px;line-height:1.13;letter-spacing:-.7px;margin:20px 0 0}
+    .line{justify-content:center;margin:18px 0 0;font-size:22px}
+    .app{top:277px;right:30px;width:555px}
+    .detail{top:512px;right:432px;width:182px}
     ` : ''}
     ${social ? `
     article{width:640px;height:320px;border-radius:0}
-    .mark{font-size:43px;letter-spacing:-1.3px;gap:10px}
-    .mark img{width:43px}
-    .copy{top:88px;left:28px}
-    .lead{font-size:23px;margin-top:16px;letter-spacing:-.3px}
-    .app{top:39px;right:23px;width:306px;border-radius:7px}
-    .detail{top:190px;right:230px;width:136px;border-radius:6px}
+    .mark{font-size:29px;letter-spacing:-.85px;gap:8px}
+    .mark img{width:30px}
+    .copy{top:67px;left:28px}
+    .title{font-size:31px;letter-spacing:-.75px;margin-top:24px}
+    .line{font-size:12.5px;gap:7px;margin-top:20px}
+    .line i{width:3px;height:3px}
+    .app{top:47px;right:22px;width:323px;border-radius:8px}
+    .detail{top:179px;right:257px;width:122px;border-radius:6px}
     ` : ''}`,
-    `<div class="copy"><div class="mark"><img src="art/Logo.png">CueReplay</div>${sub}</div>
-     <img class="app" src="images/single-${lang}.png">
-     <img class="detail" src="images/diff-${lang}.png">`);
+    `<div class="copy"><div class="mark"><img src="art/Logo.png">CueReplay</div>
+      <div class="title">${title}</div><div class="line">${line}</div></div>
+     <img class="app" src="images/steps-${dark?'':'light-'}${lang}.png">
+     <img class="detail" src="images/reference-${lang}.png">`);
 }
 
 function button(kind, zh) {
@@ -116,10 +121,16 @@ async function main() {
   fs.mkdirSync('build/brand',{recursive:true});
   if (process.argv.includes('--sync-native')) {
     const captures = ['area','bar','board','board-light','compare','compare-light','commands','diff',
-      'export','playback','preview','review','settings','single'];
+      'export','playback','preview','review','settings','single','steps','steps-light','reference','gif','picker'];
     const names = captures.flatMap(x=>['en','zh'].map(lang=>x+'-'+lang+'.png'));
     if (names.some(x=>!fs.existsSync('build/screens/'+x))) throw Error('Run build.ps1 -Test -Render first');
     for (const name of names) fs.copyFileSync('build/screens/'+name,'docs/images/'+name);
+    for (const lang of ['en','zh']) {
+      const words='words-'+lang+'.png';
+      if (fs.existsSync('build/screens/'+words)) fs.copyFileSync('build/screens/'+words,'docs/images/'+words);
+      fs.copyFileSync('build/screens/guide-'+lang+'.html','docs/steps-'+lang+'.html');
+    }
+    fs.copyFileSync('build/screens/gate.gif','docs/brand/gate.gif');
   }
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome',headless:true});
   try {
@@ -142,22 +153,32 @@ async function main() {
       const art=page.locator('article');
       if(name.startsWith('cta-')) return art.screenshot({path:out+'/'+name+'.png',omitBackground:true});
       await art.screenshot({path:'build/brand/'+name+'.png',scale:'css',omitBackground:true});
+      if (process.argv.includes('--preview')) return;
       if(name.startsWith('compact-') || name==='social')
         return art.screenshot({path:out+'/'+name+'.jpg',quality:92});
       const bitmap = 'build/brand/'+name+'@2x.png';
       await art.screenshot({path:bitmap,omitBackground:true});
       const source = name.startsWith('frame-')
         ? 'Original CueReplay practice flight still f'+({a:0,b:7,c:12})[name.at(-1)]+'.jpg, composed by tools/posters.cjs.'
-        : 'CueReplay Windows frame annotation and difference captures, app icon and horizon-'+
+        : 'CueReplay Windows step guide and pinned step captures, app icon and horizon-'+
           (name.includes('dusk')?'dusk':'day')+'.webp, composed by tools/posters.cjs.';
       webp(bitmap,out+'/'+name+'.webp',93,source);
     };
+    if (process.argv.includes('--preview')) {
+      for (const dark of [true,false]) {
+        await render(dark?'night':'day',cover('readme',dark,!dark));
+        await render(dark?'phone-en':'phone-zh',cover('readme',dark,!dark,true));
+      }
+      await render('social',cover('social',true,false));
+      return;
+    }
     // Build from the native layout exports. OCR images require the optional
     // Windows OCR run and are retained when that capability is unavailable.
-    for (const lang of ['en','zh']) for (const name of ['read','playback','export','marked']) {
+    for (const lang of ['en','zh']) for (const name of ['read','playback','export','marked','steps','words','gif','reference','picker']) {
       const shot = name+'-'+lang;
       if (!fs.existsSync('build/screens/'+shot+'.png')) continue;
-      const test=name==='read'?'InspectorChecks':name==='playback'?'PlaybackChecks':'MarkChecks';
+      const test=({read:'InspectorChecks',playback:'PlaybackChecks',steps:'StepChecks',picker:'StepChecks',
+        words:'WordChecks',gif:'GifChecks',reference:'ReferenceChecks'})[name] || 'MarkChecks';
       webp('build/screens/'+shot+'.png','docs/art/'+shot+'.webp',90,
         'CueReplay Windows practice flight, '+shot+' from tests/'+test+'.cs, encoded by tools/posters.cjs.');
     }

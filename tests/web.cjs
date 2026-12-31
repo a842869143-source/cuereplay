@@ -49,7 +49,7 @@ async function check() {
     const toolbar = async (w,h,context) => {
       await page.setViewportSize({width:w,height:h});
       const issues = await page.evaluate(() => {
-        const selectors = '.cap,.compare-tools,#pairs,#effects,.share,.readout,#threshold,#localDesk,.sources,.local-top,.slot,.deck button,.tour-tabs,.tour-tabs button,#tour-image';
+        const selectors = '.cap,.compare-tools,#pairs,#effects,.share,.readout,#threshold,#localDesk,.sources,.local-top,.slot,.deck button:not(#probe),.tour-tabs,.tour-tabs button,#tour-image,.inspection,#measure,#lens,.detail,.magnification,#scales,#point';
         const overflow = [...document.querySelectorAll(selectors)].filter(node => {
           const r = node.getBoundingClientRect();
           return r.width && (node.scrollWidth > node.clientWidth+1 || r.left < 0 || r.right > innerWidth+1);
@@ -113,13 +113,40 @@ async function check() {
     await click('theme');
     assert.equal(await at('html').getAttribute('data-theme'),'light');
     assert.equal(daylight,await artwork());
-    assert(await at('#tour-image [data-panel="play"] .zh-pic').isVisible());
+    assert(await at('#tour-image [data-panel="steps"] .zh-pic').isVisible());
+    assert(await at('a.guide-example.zh-pic').isVisible());
+    assert(!await at('a.guide-example.en-pic').isVisible());
+    for (const lang of ['en','zh']) {
+      const link = at('a.guide-example.'+lang+'-pic');
+      const href = await link.getAttribute('href');
+      if (base.startsWith('file:') && !base.endsWith('/docs/index.html')) {
+        assert.equal(await link.getAttribute('download'),'CueReplay-Steps-'+lang+'.html');
+        assert.equal(href.split(',',1)[0],'data:text/html;charset=utf-8;base64');
+        assert.equal(Buffer.from(href.slice(href.indexOf(',')+1),'base64').toString('utf8'),
+          fs.readFileSync(path.join(__dirname,'../docs/steps-'+lang+'.html'),'utf8').replace(/\r\n/g,'\n'));
+      } else assert.equal(href,'steps-'+lang+'.html');
+    }
+    await at('#windows').screenshot({path:path.join(out,'tour-steps-zh.png')});
+    for (const tab of ['steps','find','gif','play','mark','read']) {
+      await click('tour-'+tab);
+      assert(await at('#tour-image [data-panel="'+tab+'"] .zh-pic').isVisible());
+      await click('tour-image');
+      assert.equal(await at('#tour-zoom img').getAttribute('alt'),
+        await at('#tour-image [data-panel="'+tab+'"] .zh-pic').getAttribute('alt'));
+      await page.keyboard.press('Escape');
+    }
     await click('tour-play');
     await page.keyboard.press('ArrowRight');
     assert.equal(await at('#tour-mark').getAttribute('aria-pressed'),'true');
     assert(await at('#tour-image [data-panel="mark"] .zh-pic').isVisible());
     await click('tour-image');
     assert(await at('#tour-zoom img').isVisible());
+    await click('tour-next');
+    assert.equal(await at('#tour-zoom img').getAttribute('alt'),await at('.zh-shot').getAttribute('alt'));
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await at('#tour-mark').getAttribute('aria-pressed'),'true');
+    await click('tour-prev');
+    assert.equal(await at('#tour-play').getAttribute('aria-pressed'),'true');
     await page.keyboard.press('Escape');
     await at('#tour-zoom').waitFor({state:'hidden'});
     await click('tour-read');
@@ -345,9 +372,17 @@ async function check() {
     assert(await at('#threshold').isVisible());
     assert(await at('#difference').evaluate(c=>c.width===1440 && c.height===810));
     await at('#divider').press('ArrowLeft');
+    await click('lensToggle');
+    assert(await at('#probe').isVisible());
+    assert.equal(await at('#colorA b').textContent(),'A');
+    await page.waitForFunction(()=>document.querySelector('#colorB b').textContent==='C',null,{timeout:2500});
+    await at('#probe').press('Shift+ArrowUp');
+    await at('#scales [data-scale="8"]').click();
     await click('share');
     assert.equal(await page.evaluate(()=>window.copied),
       'https://a842869143-source.github.io/cuereplay/?lang=en&compare=AC&mode=diff&at=11');
+    await page.keyboard.press('Escape');
+    assert(await at('#lens').isHidden() && await at('#difference').isVisible());
     for (const locale of ['en','zh']) {
       if (locale === 'zh') await click('language');
       for (const width of widths) await toolbar(width,720,locale+' diff');
@@ -447,14 +482,18 @@ async function check() {
     assert.equal(await at('#divider').inputValue(),'49');
     await click('blend'); await click('diff');
     assert.equal(await at('#divider').inputValue(),'12');
+    assert.equal(await at('#changed').textContent(),'18.75%');
+    assert.equal(await at('#pixelCount').textContent(),'97,200 / 518,400 px');
     assert.deepEqual(await pixel('difference',10,10),[0,0,0,255]);
     assert.deepEqual(await pixel('difference',200,10),[0,0,0,255]);
     assert.deepEqual(await pixel('difference',400,10),[255,162,48,255]);
     assert.deepEqual(await pixel('difference',600,10),[24,32,41,255]);
     await at('#divider').press('Home');
     assert.deepEqual(await pixel('difference',200,10),[255,162,47,255]);
+    assert.equal(await at('#changed').textContent(),'37.5%');
     await at('#divider').press('End');
     assert.deepEqual(await pixel('difference',400,10),[0,0,0,255]);
+    assert.equal(await at('#changed').textContent(),'0%');
     await at('#divider').dblclick();
     assert.equal(await at('#divider').inputValue(),'12');
     await click('split');
@@ -481,6 +520,41 @@ async function check() {
       return Array.from(p.getImageData(0,0,1,1).data);
     },output.toString('base64'));
     assert.deepEqual(savedPixel,[255,162,48,255]);
+    const point = (x,y) => page.waitForFunction(([x,y])=>{
+      const here=document.querySelector('#point').textContent.replace(/\s+/g,' ');
+      return here==='x '+x+' y '+y;
+    },[x,y],{timeout:3000});
+    const color = id => at('#color'+id+' span').textContent();
+    const aim = async (x,y) => {
+      const box=await at('#probe').boundingBox();
+      await page.mouse.click(box.x+x*box.width, box.y+y*box.height);
+    };
+    await click('lensToggle');
+    await point(480,270);
+    assert.equal(await color('A'),'#000000');
+    assert.equal(await color('B'),'#1F0000');
+    await at('#probe').press('ArrowRight');
+    await at('#probe').press('Shift+ArrowUp');
+    await point(481,260);
+    await at('#scales [data-scale="8"]').click();
+    assert.equal(await at('#scales [aria-pressed=true]').textContent(),'8×');
+    await click('blend');
+    await point(481,260);
+    assert.equal(await at('#divider').inputValue(),'49');
+    assert(await at('#threshold').isVisible() && await at('#measure').isHidden());
+    await aim(.865,.5);
+    await page.waitForFunction(()=>document.querySelector('#colorA span').textContent==='#0A0D11',null,{timeout:2500});
+    await at('#probe').press('Enter');
+    await point(480,270);
+    await click('diff');
+    // Moving the inspection point never adds a cursor, loupe or HEX string to the export.
+    const inspectDownload = page.waitForEvent('download',{timeout:5000});
+    await click('save');
+    assert(fs.readFileSync(await (await inspectDownload).path()).equals(output));
+    await page.keyboard.press('Escape');
+    assert(await at('#lens').isHidden() && await at('#localDesk').isVisible());
+    assert.equal(await color('B'),'');
+    assert(await at('#detailB').evaluate(c=>!c.width && !c.height));
     // An invalid pair replacement must not replace even the first slot.
     await select('A',[files[1],file(fake)]);
     await rejects(/still PNG/);
@@ -495,6 +569,17 @@ async function check() {
     assert.match(await at('#adjust').textContent(),/居中/);
     assert.deepEqual(await pixel('difference',0,0),[10,13,17,255]);
     assert.deepEqual(await pixel('difference',480,480),[255,224,135,255]);
+    assert.equal(await at('#changed').textContent(),'100%');
+    assert.equal(await at('#pixelCount').textContent(),'291,600 / 291,600 px');
+    await page.keyboard.press('m');
+    await point(480,480);
+    await aim(.01,.01);
+    await point(210,210);
+    await at('#probe').press('ArrowUp');
+    await point(210,210);
+    await aim(.99,.99);
+    await point(749,749);
+    await page.keyboard.press('Escape');
     await at('#share').evaluate(button=>button.click());
     assert.equal(await page.evaluate(()=>window.copied),undefined);
     if (!base.startsWith('file:')) assert.equal(new URL(page.url()).search,'?lang=zh&local=1');
@@ -587,7 +672,107 @@ async function check() {
     await click('leaveLocal');
     await click('duoToggle');
     assert(await at('#share').isVisible());
+
+    // Synthetic paste events cover image files only. Never access the system clipboard.
+    await page.goto(base+'?lang=en',{waitUntil:'load'});
+    const paste = (items,selector) => page.evaluate(([files,selector])=>{
+      const transfer=new DataTransfer();
+      transfer.setData('text/plain','private clipboard text');
+      transfer.setData('text/html','<img src="https://example.invalid/hidden.png">');
+      for (const body of files) transfer.items.add(new File(
+        [Uint8Array.from(atob(body),c=>c.charCodeAt(0))],'clipboard-secret.png',{type:'image/png'}));
+      const event=new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true});
+      (selector?document.querySelector(selector):document.activeElement).dispatchEvent(event);
+      return event.defaultPrevented;
+    },[items.map(f=>f.buffer.toString('base64')),selector]);
+    assert.equal(await paste([],'body'),false);
+    assert.equal(await paste(files,'#line'),false);
+    assert(await at('#localDesk').isHidden());
+    await delayDecode();
+    assert(await paste([files[0]],'body'));
+    await page.waitForFunction(()=>!!window.finishRead);
+    assert(await paste([files[1]]));
+    await page.evaluate(()=>window.finishRead());
+    await settled();
+    assert(await at('#duo').isVisible());
+    assert.deepEqual(await pixel('photoA',400,10),[0,0,0,255]);
+    assert.deepEqual(await pixel('photoB',400,10),[31,0,0,255]);
+    assert(await paste([files[0]]));
+    await settled();
+    await rejects(/Press A or B/);
+    assert.deepEqual(await pixel('photoB',400,10),[31,0,0,255]);
+    await page.keyboard.press('a');
+    assert.match(await at('#importStatus').textContent(),/replace image A/);
+    await at('#divider').focus();
+    assert(await at('#importStatus').isHidden());
+    await page.keyboard.press('b');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'slotB');
+    assert(await paste([files[0]]));
+    await settled();
+    assert.deepEqual(await pixel('photoB',400,10),[0,0,0,255]);
+    assert(await paste(files));
+    await settled();
+    await click('diff');
+    await page.keyboard.press('m');
+    await point(480,270);
+    assert.equal(await page.evaluate(()=>window.copied),undefined);
+    await click('colorB');
+    assert.equal(await page.evaluate(()=>window.copied),'#1F0000');
+    await page.evaluate(()=>window.noCopy=true);
+    await click('colorA');
+    assert.equal(await page.evaluate(()=>window.getSelection().toString()),'#000000');
+    await click('swap');
+    await page.waitForFunction(()=>document.querySelector('#colorA span').textContent==='#1F0000',null,{timeout:2500});
+    await click('swap');
+    for (const locale of ['en','zh']) {
+      if (locale==='zh') await click('language');
+      for (const width of [...widths,1040,1039]) await toolbar(width,760,locale+' inspector');
+      await toolbar(390,844,'phone inspector');
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await snap('inspect-mobile-'+locale);
+    }
+    assert(!/clipboard-secret|private clipboard text/.test(await page.content()));
+    assert(!/clipboard-secret|FFCC76|1F0000/.test(page.url()));
+    // Tiny pictures must keep their native grid. A single-pixel change must
+    // not be rounded to 0%, even on a much larger comparison surface.
+    const twoTone=async(w,h,fill,pixel)=>file(Buffer.from(await page.evaluate(([w,h,fill,pixel])=>{
+      const c=document.createElement('canvas');
+      c.width=w; c.height=h;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle=fill; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=pixel; ctx.fillRect(w>>1,h>>1,1,1);
+      return c.toDataURL().split(',')[1];
+    },[w,h,fill,pixel]),'base64'));
+    const big=await twoTone(1200,1200,'#000','#fff');
+    await select('A',[big,big]);
+    assert.equal(await at('#changed').textContent(),'0%');
+    await at('#probe').scrollIntoViewIfNeeded();
+    await aim(.95,.95);
+    await page.waitForFunction(()=>/x 1\d{3}\s+y 1\d{3}/.test(document.querySelector('#point').textContent),null,{timeout:2500});
+    for (const width of [901,320]) await toolbar(width,844,'four-digit coordinates');
+    const tiny=[await twoTone(9,9,'#000','#000'),await twoTone(9,9,'#000','#fff')];
+    await select('A',tiny);
+    await at('#probe').press('Enter');
+    await point(4,4);
+    assert.equal(await color('B'),'#FFFFFF');
+    assert.equal(await at('#changed').textContent(),'1.23%');
+    assert.equal(await at('#pixelCount').textContent(),'1 / 81 px');
+    await at('#probe').press('ArrowRight');
+    await point(5,4);
+    assert.equal(await color('B'),'#000000');
+    const solid=await twoTone(256,128,'#000','#000');
+    await select('A',[solid,await twoTone(256,128,'#000','#fff')]);
+    assert.equal(await at('#changed').textContent(),'<0.01%');
+    await select('B',await twoTone(256,128,'#fff','#000'));
+    assert.equal(await at('#changed').textContent(),'>99.99%');
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+    assert(await page.evaluate(()=>[...document.querySelectorAll('#duo canvas,.slot canvas')]
+      .every(c=>c.width===0 && c.height===0)));
+    assert.equal(await at('#point').textContent(),'');
+    assert.equal(await at('#changed').textContent(),'');
+    assert.equal(await color('B'),'');
     assert.deepEqual(problems,[]);
+    console.log('PASS synchronized loupe, keyboard, pointer, clipboard events, color copy/fallback, overlap statistics, tiny images and private export');
     console.log('PASS diff thresholds, pixel colors, letterboxing, local selection, file limits, swap, failed replacement, stale decode, private URLs and exported PNG pixels');
     console.log('PASS practice page, offline policy, locales, day/dusk themes, responsive actions, local-only speech selection, copy fallback, keyboard, pointer, miss, clear, retry, cancel, linked frames, flight entry, split, blend, private PNG and comparison links');
   } finally { await browser.close(); }
@@ -595,7 +780,7 @@ async function check() {
 function siteAsset(url) {
   const file = new URL(url,'http://localhost').pathname.slice(1) || 'index.html';
   const mime = {html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
-  if (!/^(index\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|(read|playback|export)-(en|zh)\.webp|horizon-(day|dusk)\.webp))$/.test(file)) {
+  if (!/^(index\.html|steps-(zh|en)\.html|play\.(js|css)|type\/outfit-latin\.woff2|art\/(Logo\.png|canyon\.jpg|f(0|7|12)\.jpg|(read|playback|export|steps|words|gif)-(en|zh)\.webp|horizon-(day|dusk)\.webp))$/.test(file)) {
     return {status:404,body:''};
   }
   return {status:200,contentType:mime[file.split('.').pop()],body:fs.readFileSync(path.resolve(__dirname,'../docs',file))};

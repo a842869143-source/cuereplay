@@ -11,6 +11,7 @@ namespace CueReplay
     internal sealed class Shot : Border
     {
         private readonly TextBlock label, stamp, action;
+        private readonly Button bookmark;
         private readonly Grid photo;
         private readonly Image image;
         private readonly Border drag, region;
@@ -29,6 +30,7 @@ namespace CueReplay
         private readonly int index;
         private bool masking;
         public event Action<int> Select;
+        public event Action<int> Bookmark;
         public event Action<int> Enlarge;
         public event Action<Rect> BoxDrawn;
 
@@ -57,7 +59,17 @@ namespace CueReplay
             // Focus can move between A, B and C independently of the active time selection.
             focusRing = new Border { Child = chip, CornerRadius = new CornerRadius(9), Margin = new Thickness(-4),
                 BorderThickness = new Thickness(2), Padding = new Thickness(2) };
-            row.Children.Add(focusRing); row.Children.Add(stamp); row.Children.Add(action);
+            bookmark = UI.Button(null,"Plain",() => { if (Bookmark != null) Bookmark(index); });
+            bookmark.IsTabStop = false;
+            bookmark.Focusable = false;
+            bookmark.MinHeight=26;
+            bookmark.MinWidth=28;
+            bookmark.Padding = new Thickness(5,1,5,1);
+            bookmark.Margin = new Thickness(5,-3,-6,-3);
+            bookmark.FontSize = 12;
+            bookmark.FontWeight = FontWeights.SemiBold;
+            DockPanel.SetDock(bookmark,Dock.Right);
+            row.Children.Add(focusRing); row.Children.Add(stamp); row.Children.Add(bookmark); row.Children.Add(action);
             header.Child = row; panel.Children.Add(header);
             photo = new Grid { ClipToBounds = true, Background = UI.Brush("Stage") };
             image = new Image { Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
@@ -93,6 +105,21 @@ namespace CueReplay
             LostKeyboardFocus += delegate { Edge(); };
             MouseEnter += delegate { Edge(); };
             MouseLeave += delegate { Edge(); };
+        }
+
+        public void SetBookmark(int position, bool visible, bool chinese)
+        {
+            UI.Visible(bookmark,visible);
+            bool saved = position >= 0;
+            Glyph.Set(bookmark,saved ? "kept" : "bookmark");
+            bookmark.Content = saved ? (position+1).ToString() : null;
+            bookmark.Foreground = UI.Brush(saved ? "Sea" : "Dim");
+            bookmark.Background = saved ? UI.Brush("SeaWash") : Brushes.Transparent;
+            string title = saved ? chinese ? "打开第 "+(position+1)+" 步" : "Open step "+(position+1) :
+                chinese ? "收藏这帧到步骤单" : "Bookmark this frame";
+            bookmark.ToolTip = title;
+            AutomationProperties.SetName(bookmark,label.Text+"  "+title);
+            AutomationProperties.SetHelpText(this,visible ? title+"   M" : "");
         }
 
         private void Edge()

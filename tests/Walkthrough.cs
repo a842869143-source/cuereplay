@@ -154,6 +154,24 @@ namespace CueReplay
                     surface.SetDifference();
                     Scene(hide,19,0,tool.Box);
                 }
+                Scene(hide,6);
+                var open=Locate(Btn("Steps"),.55,.55);
+                Scene(open,4,13);
+                var desk=new StepWindow(prefs,board,cover,steps,board.Picks[1],()=>true);
+                var pane=(FrameworkElement)desk.Box.Content;
+                Scene(hide,8,0,desk.Box);
+                var memo=(TextBox)desk.Box.FindName("Note");
+                Scene(memo.TranslatePoint(new Point(21,17),pane),3,12,desk.Box);
+                var pieces=zh ? new[] { "右侧", "出现挡板，", "跟着", "白箭头", "向左靠。" } :
+                    new[] { "Move ", "left ", "as the ", "shutter ", "starts ", "closing." };
+                foreach (var piece in pieces)
+                {
+                    memo.AppendText(piece);
+                    Scene(hide,2,0,desk.Box);
+                }
+                var save=(Button)desk.Box.FindName("Save");
+                Scene(save.TranslatePoint(new Point(save.ActualWidth*.6,16),pane),11,0,desk.Box);
+                desk.Box.Close();
                 File.AppendAllText(Path.Combine(folder,"frames.txt"),"file 'frame-"+(slide-1).ToString("D3")+".png'\n");
                 Console.WriteLine("Rendered {0} practice snapshots.",slide);
             }

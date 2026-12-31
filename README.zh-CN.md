@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;compare=AB&amp;mode=diff&amp;at=12">
+  <a href="https://a842869143-source.github.io/cuereplay/steps-zh.html">
     <picture>
       <source media="(max-width: 575px) and (prefers-color-scheme: dark)" srcset="docs/brand/compact-dusk-zh.jpg">
       <source media="(max-width: 575px)" srcset="docs/brand/compact-day-zh.jpg">
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cover-dusk-zh.webp">
-      <img alt="听招 CueReplay。Windows 单帧标注与差异对比，点击在网页上查看门环发生的变化。" src="docs/brand/cover-day-zh.webp" width="100%">
+      <img alt="听招 CueReplay 的步骤编辑器与置顶小窗。点击翻阅真实导出的三步示例。" src="docs/brand/cover-day-zh.webp" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong>听招</strong> 留住一闪而过的画面。对比两帧，标出变化，听一句提示。
+  <strong>听招</strong> 在 Windows 上回看最近 12 秒。搜出漏看的提示，留一份能跟着做的图文步骤。
 </p>
 
 <p align="center">
@@ -19,14 +19,30 @@
 </p>
 
 <p align="center">
-  <a href="README.md"><b>English</b></a> · <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;play=1">试飞 6 秒</a> · <a href="docs/guide.zh-CN.md">指南</a> · <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
+  <a href="README.md"><b>English</b></a> · <a href="https://a842869143-source.github.io/cuereplay/?lang=zh&amp;play=1">试飞 6 秒</a> · <a href="docs/guide.zh-CN.md">指南</a> · <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.5.0">v0.5.0</a>
 </p>
+
+## 把一次操作讲给别人看
+
+[打开三步示例](https://a842869143-source.github.io/cuereplay/steps-zh.html)，选第 2 步，点「对照上一步」。门环右侧刚刚开始关闭。这个网页由听招直接保存，手机可以翻看，电脑可以打印。
+
+- **搜一条提示。** 按 `Ctrl+Shift+F`，选英语、扫描示例，再搜 `missed`。核对原图，按 Enter [回到那一帧](docs/guide.zh-CN.md#逐帧搜字)。
+- **留住关键帧。** 按 `Ctrl+B` 收藏。打开「步骤单」，按 `Ctrl+I` 从整段回放中选帧，写下提示，再按 `Ctrl+P` [置顶翻看](docs/images/reference-zh.png)。
+- **把步骤发给队友。** 复制长图，或保存为一个离线 HTML。拖回听招可以[改说明和顺序](docs/guide.zh-CN.md#重新打开步骤单)。
+- **把变化做成动图。** 两张截图就能做。按 `Ctrl+G`，[选段](docs/guide.zh-CN.md#导出-gif-动图)后预览画面和文件大小，再另存无声 GIF。[看实际动图](docs/brand/gate.gif)。
+
+<p align="center">
+  <a href="docs/images/words-zh.png"><img src="docs/art/words-zh.webp" width="49%" alt="搜索 Gate 并打开最后一次出现的提示"></a>
+  <a href="docs/images/picker-zh.png"><img src="docs/art/picker-zh.webp" width="49%" alt="从 13 帧里选择步骤，青色为已保留，黄色为本次选择"></a>
+</p>
+
+**分享前先遮挡。** 在复盘板用黑框盖住隐私，检查每一步和自己写的文字。步骤单只带列出的画面、时间或编号、标题和说明。默认 PNG 保留当前采样图的像素，想减小文件可改选 JPEG。[步骤单用法](docs/guide.zh-CN.md#整理步骤单) · [动图预览](docs/images/gif-zh.png)
 
 ## 手上已经有两张截图？
 
-[在浏览器里打开对比](https://a842869143-source.github.io/cuereplay/?lang=zh&local=1)，把两张图拖进去。拖分界线看前后，切到「差异」找漏看的细节。调低阈值，细微的颜色变化也会亮起来。
+[在浏览器里打开对比](https://a842869143-source.github.io/cuereplay/?lang=zh&local=1)，连续粘贴两张图。按 `M` 同时放大同一处，方向键可移动一个像素，点色值复制 HEX。切到「差异」，阈值决定多大的色差才算变化，旁边的百分比告诉你有多少重叠像素发生了变化。
 
-图片只在当前页面处理。可以自己保存 PNG，网页不会把你的图片写进分享链接。[格式、尺寸与隐私](docs/guide.zh-CN.md#在浏览器里对比自己的图片)
+图片留在当前标签页。坐标、色值和比例来自最长边不超过 1920 像素的预览，导出的 PNG 不含光标和放大镜。[格式、尺寸与隐私](docs/guide.zh-CN.md#在浏览器里对比自己的图片)
 
 ## 哪一帧该左转？
 
@@ -67,18 +83,18 @@
 [回放与快捷键](docs/guide.zh-CN.md#回放采样画面) · [怎么找一闪而过的提示](docs/guide.zh-CN.md#找一闪而过的提示) · [操作搜索](docs/images/commands-zh.png) · [浅色界面](docs/images/board-light-zh.png)
 
 <details>
-<summary><b>看 Windows 动图，拖时间轴、框选、对比、看差异</b></summary>
+<summary><b>看 Windows 动图，拖时间轴、圈选差异、写下步骤说明</b></summary>
 
 <p align="center">
   <a href="docs/brand/replay-zh.gif">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/area-zh.png">
-      <img src="docs/brand/replay-zh.gif" width="100%" alt="听招实机示例。拖动时间轴，圈出门环，在同一位置分屏对比两帧。">
+      <img src="docs/brand/replay-zh.gif" width="100%" alt="听招实机示例。拖动时间轴，圈出门环，分屏对比两帧，再写下步骤说明。">
     </picture>
   </a>
 </p>
 
-<p align="center"><sub>Windows 界面实录，指针按脚本绘制，回答为预写示例。&nbsp; <a href="docs/images/board-zh.png">深色</a> · <a href="docs/images/board-light-zh.png">浅色</a> · <a href="docs/images/preview-zh.png">悬停预览</a></sub></p>
+<p align="center"><sub>Windows 程序实机渲染，指针按脚本绘制，回答为预写示例。&nbsp; <a href="docs/images/board-zh.png">深色</a> · <a href="docs/images/board-light-zh.png">浅色</a> · <a href="docs/images/preview-zh.png">悬停预览</a></sub></p>
 
 </details>
 

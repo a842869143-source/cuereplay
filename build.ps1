@@ -40,6 +40,9 @@ try {
     }
     $resources = @('/resource:src\UI\Theme.xaml,Theme.xaml','/resource:src\UI\Main.xaml,Main.xaml',
         '/resource:src\UI\Markup.xaml,Markup.xaml',
+        '/resource:src\UI\WordSearch.xaml,WordSearch.xaml',
+        '/resource:src\UI\StepWindow.xaml,StepWindow.xaml','/resource:src\Replay\Steps.html,Steps.html',
+        '/resource:src\UI\StepReference.xaml,StepReference.xaml',
         '/resource:src\UI\Playback.xaml,Playback.xaml',
         '/resource:src\UI\Inspector.xaml,Inspector.xaml','/resource:src\UI\Bar.xaml,Bar.xaml','/resource:build\Logo.png,Logo.png',
         '/resource:docs\art\canyon.jpg,Canyon.jpg',

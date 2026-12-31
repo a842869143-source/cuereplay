@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;compare=AB&amp;mode=diff&amp;at=12">
+  <a href="https://a842869143-source.github.io/cuereplay/steps-en.html">
     <picture>
       <source media="(max-width: 575px) and (prefers-color-scheme: dark)" srcset="docs/brand/compact-dusk.jpg">
       <source media="(max-width: 575px)" srcset="docs/brand/compact-day.jpg">
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/cover-dusk.webp">
-      <img alt="CueReplay for Windows. A marked frame and a difference view. Open the interactive example." src="docs/brand/cover-day.webp" width="100%">
+      <img alt="CueReplay step editor and pinned reference. Open a real three-step export." src="docs/brand/cover-day.webp" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong>Catch a warning that flashed past.</strong> Compare two frames, mark what changed and hear a hint.
+  <strong>Replay the last 12 seconds on Windows.</strong> Find a missed warning and turn it into steps someone can follow.
 </p>
 
 <p align="center">
@@ -19,14 +19,30 @@
 </p>
 
 <p align="center">
-  <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1">Demo</a> · <a href="docs/guide.md">Guide</a> · <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.4.0">v0.4.0</a>
+  <a href="README.zh-CN.md"><b>简体中文</b></a> · <a href="https://a842869143-source.github.io/cuereplay/?lang=en&amp;play=1">Demo</a> · <a href="docs/guide.md">Guide</a> · <a href="https://github.com/a842869143-source/cuereplay/releases/tag/v0.5.0">v0.5.0</a>
 </p>
+
+## Turn a replay into a guide
+
+[Open the three-step example](https://a842869143-source.github.io/cuereplay/steps-en.html). Select step 2 and choose **Compare with previous**. Watch the right side of the gate. This is an actual Windows export you can read on a phone or print.
+
+- **Find a word.** Press `Ctrl+Shift+F`, choose English and scan the sample. Search for `missed`, check the image and press Enter to [jump to that frame](docs/guide.md#find-text-across-frames).
+- **Keep the moment.** Press `Ctrl+B` to bookmark it. In **Steps**, use `Ctrl+I` to pick more frames, add a note and press `Ctrl+P` to [pin the guide](docs/images/reference-en.png).
+- **Share instructions.** Copy a tall image or save one offline HTML file. Drop it back into CueReplay to [edit notes and reorder steps](docs/guide.md#reopen-a-saved-guide).
+- **Show motion.** Press `Ctrl+G` with two or more frames. [Trim the range](docs/guide.md#export-an-animated-gif), preview the size and save a silent GIF. [See an export](docs/brand/gate.gif).
+
+<p align="center">
+  <a href="docs/images/words-en.png"><img src="docs/art/words-en.webp" width="49%" alt="Search for Gate and review the last match on the timeline"></a>
+  <a href="docs/images/picker-en.png"><img src="docs/art/picker-en.webp" width="49%" alt="Choose steps from 13 frames. Teal marks existing steps, amber marks new picks."></a>
+</p>
+
+**Mask before sharing.** Check every picture and note. A guide contains just the listed pictures, their labels, your title and notes. The default PNG option preserves the sampled pixels. Choose JPEG for a smaller file. [Guide controls](docs/guide.md#make-a-step-guide) · [GIF preview](docs/images/gif-en.png)
 
 ## Already have two screenshots?
 
-[Open the browser comparison](https://a842869143-source.github.io/cuereplay/?lang=en&local=1) and drop them in. Drag the divider to check the before and after, then switch to **Difference**. Lower the threshold to reveal subtler changes.
+[Open the browser comparison](https://a842869143-source.github.io/cuereplay/?lang=en&local=1) and paste them in. Press `M` to magnify the same spot on both pictures. Nudge the point with arrow keys and click either color to copy its hex value. In **Difference**, the threshold sets sensitivity. The percentage beside it shows how many overlapping pixels changed.
 
-Your pictures stay in the page. Save a PNG if you need one. Share links are available only for the built-in example. [Formats, limits and privacy](docs/guide.md#compare-your-own-images)
+Images stay in this tab. Measurements use previews up to 1,920 pixels on the long edge. The loupe and cursor stay out of the saved PNG. [Formats, limits and privacy](docs/guide.md#compare-your-own-images)
 
 ## When should you turn?
 
@@ -67,13 +83,13 @@ Use the arrow keys or drag to steer. At the end you get three frames from your o
 [Playback keys](docs/guide.md#play-sampled-frames) · [Find a brief warning](docs/guide.md#recover-a-brief-warning) · [Command search](docs/images/commands-en.png) · [Light theme](docs/images/board-light-en.png)
 
 <details>
-<summary><b>Watch the Windows walkthrough, from the timeline to the difference view</b></summary>
+<summary><b>Watch the Windows walkthrough, from scrubbing the timeline to leaving a note</b></summary>
 
 <p align="center">
   <a href="docs/brand/replay-en.gif">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/area-en.png">
-      <img src="docs/brand/replay-en.gif" width="100%" alt="Windows walkthrough. Scrub back, draw around the gate, then compare two picks at the same magnification.">
+      <img src="docs/brand/replay-en.gif" width="100%" alt="Windows walkthrough. Scrub back, draw around the gate, compare two picks, then write a note.">
     </picture>
   </a>
 </p>

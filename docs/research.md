@@ -2,7 +2,7 @@
 
 **The question to test** is whether someone can recover a missed cue, ask for a single hint, and return to the original task without leaving a live assistant running throughout. A spoken answer and local review are useful separately. The example is playable without Skydive so the two parts can be evaluated independently.
 
-调研截止 2026 年 12 月 20 日。以下是对公开发言、产品说明和开源项目的定性分析。没有联系发帖人，没有做代表性抽样。个别帖子只能证明有人遇到过，不能推断所有 Windows 用户都会遇到，也不能推断他们愿意安装新工具。
+首轮调研完成于 2026 年 12 月 20 日，最新一轮开源项目复查在 12 月 31 日。以下是对公开发言、产品说明和开源项目的定性分析。没有联系发帖人，没有做代表性抽样。个别帖子只能证明有人遇到过，不能推断所有 Windows 用户都会遇到，也不能推断他们愿意安装新工具。
 
 ## 从反馈到产品决定
 
@@ -31,6 +31,23 @@
 2. **拿到一句话。** 分开记录能否找对框、中文能否正确输入、能否按 Enter、答案是否真的有用。只需反馈这些步骤是否成功。若经常写错位置，默认流程应回到手动填入。
 3. **重试。** 网页只验证交互。练习关里再次通过不能说明真实游戏表现提升。要比较文字提示、语音和短时置顶是否减少打断，需要取得同意后做交叉体验。
 4. **不打扰。** 若提醒在静音、切换设备或进程更新后失真，优先使用手动计时。项目不后台收集这些数据。用户可自愿在 [反馈表](https://github.com/a842869143-source/cuereplay/issues/new/choose) 描述可复现的场景。
+
+## 0.5 版的取舍
+
+2026 年 12 月 31 日，我们设想了两种用法。有人只记得提示里出现过的一个词，有人已经知道问题在哪儿，想把操作讲给队友。我们尚未组织真人对照实验。下表星标为当天从 GitHub 仓库读取的约数。相邻项目和具体问题单提供设计线索，无法证明听招用户也有同样的使用频率。
+
+| 想解决的问题 | 公开线索 | 听招里怎样试 |
+| --- | --- | --- |
+| 拖动时间轴换了画面，原来的关键帧找不到了 | [OBS Studio](https://github.com/obsproject/obs-studio) 约 8.2 万星。有人提出[回放缓冲区需要保留标记](https://github.com/obsproject/obs-studio/issues/13567)。[LosslessCut](https://github.com/mifi/lossless-cut) 约 4.8 万星，[讨论里用 M 标记位置](https://github.com/mifi/lossless-cut/discussions/2731)。 | 选中画面按 Ctrl+B，书签跟随原采样位置。再次拖动 B，回到步骤单仍能找回原图。时间轴聚焦时也可按 M。 |
+| 只记得某句提示，不知道在哪一秒 | [Subtitle Edit](https://github.com/SubtitleEdit/subtitleedit) 约 1.55 万星，有[画面文字识别](https://github.com/SubtitleEdit/subtitleedit/blob/main/docs/features/video-ocr.md)流程。[Windrecorder](https://github.com/yuka-friends/Windrecorder) 将 OCR 检索用于回忆画面。 | 用户主动扫描这一组已遮挡的画面，可限制到字幕区或黄框。相邻重复文字合并。保留识别失败的帧，避免误以为已检查过。关闭窗口即丢弃这次索引。 |
+| 跟着步骤操作时要来回切窗口 | [ShareX](https://github.com/ShareX/ShareX) 约 4.29 万星。[置顶截图请求](https://github.com/ShareX/ShareX/issues/8163)描述了把参考图留在眼前的用法。[walkthrough](https://github.com/iambiniyam/walkthrough) 也给出了截图整理成教程的思路。 | 将画面按操作顺序编排。用 Ctrl+P 置顶翻页，返回时恢复编辑位置。可直接[翻看三步示例](https://a842869143-source.github.io/cuereplay/steps-zh.html)。 |
+| 发出去的说明需要继续修订 | [Excalidraw](https://github.com/excalidraw/excalidraw) 约 13.8 万星。用户关心[导出文件能否重新打开编辑](https://github.com/excalidraw/excalidraw/issues/6948)以及[回导时丢失内容](https://github.com/excalidraw/excalidraw/issues/9540)。 | 一个 HTML 就能看、打印和回到听招继续编排。只重建可见的图文。新遮挡可以添加，导出前的黑框无法撤销。默认 PNG 便于反复修改，JPEG 适合减小体积。 |
+| 希望队友看到一段变化，整段录像太大 | [ScreenToGif](https://github.com/NickeManarin/ScreenToGif) 约 2.82 万星。用户讨论了[只导出选段](https://github.com/NickeManarin/ScreenToGif/issues/745)和[减少帧数时保持时长](https://github.com/NickeManarin/ScreenToGif/issues/47)。 | 在现有回放里设起止、尺寸与速度。每隔一帧取样时保留首尾和设定的总时长。保存前显示实际编码画面、字节数及尺寸。 |
+| 网页里想核对同一像素的颜色和改动比例 | [Squoosh](https://github.com/GoogleChromeLabs/squoosh) 约 2.64 万星，用户提到[用自己的两张图对照](https://github.com/GoogleChromeLabs/squoosh/issues/1246)和[放大时保留像素边界](https://github.com/GoogleChromeLabs/squoosh/issues/950)。[pixelmatch 讨论](https://github.com/mapbox/pixelmatch/issues/155)涉及阈值和变化比例的区别。[PowerToys 取色器](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/modules/colorpicker.md)提供复制颜色值的先例。 | 网页按 M 开双图放大镜，方向键微调、点色值复制。变化比例的分母只取重叠的预览像素。坐标和颜色均来自最长边不超过 1920 像素的预览。 |
+
+我们先检查了几个容易让人误判的结果。示例中搜 Gate 仍可能漏掉一帧。隔帧导出保留的是所设播放速度下的总长，原片没有随之恢复。对反复修改的说明，原先每次导入、保存都经过 JPEG，细字会逐渐模糊。改为默认 PNG 后，测试中没有再丢失板上像素。[本轮验证和适用范围](validation.md)
+
+下一步可用同一段含短暂警告的录像，对照手动拖动与逐帧搜字，记录找到正确画面的时间、漏读和误判。再让另一人根据步骤单完成原操作，观察是否还需要询问出错位置。若文字搜索的校对耗时更长，就保留手动定位作为主入口。
 
 ## 0.4 版的取舍
 

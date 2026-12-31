@@ -13,24 +13,26 @@ namespace CueReplay
     internal sealed class Frame
     {
         public readonly long Ms;
-        public readonly byte[] Jpeg;
+        public readonly byte[] Encoded;
         public readonly byte[] Signature;
         public readonly int Width;
         public readonly int Height;
+        internal readonly string OriginalStamp;
 
-        private Frame(long ms, byte[] jpeg, byte[] signature, int width, int height)
+        private Frame(long ms, byte[] encoded, byte[] signature, int width, int height, string originalStamp=null)
         {
             Ms = ms;
-            Jpeg = jpeg;
+            Encoded = encoded;
             Signature = signature;
             Width = width;
             Height = height;
+            OriginalStamp = originalStamp;
         }
 
         private static readonly ImageCodecInfo Codec =
             ImageCodecInfo.GetImageEncoders().First(x => x.FormatID == ImageFormat.Jpeg.Guid);
 
-        internal static Frame FromImage(Image source, long ms)
+        internal static Frame FromImage(Image source, long ms, bool lossless=false)
         {
             double scale = Math.Min(1, Math.Min(1280.0 / source.Width, 800.0 / source.Height));
             int w = Math.Max(1, (int)Math.Round(scale * source.Width));
@@ -61,8 +63,12 @@ namespace CueReplay
                     signature[i++] = c.G;
                     signature[i++] = c.B;
                 }
-                options.Param[0] = new EncoderParameter(Encoder.Quality, 87L);
-                image.Save(stream, Codec, options);
+                if (lossless) image.Save(stream,ImageFormat.Png);
+                else
+                {
+                    options.Param[0] = new EncoderParameter(Encoder.Quality, 87L);
+                    image.Save(stream, Codec, options);
+                }
                 return new Frame(ms, stream.ToArray(), signature, w, h);
             }
         }
@@ -70,12 +76,19 @@ namespace CueReplay
         // Joined screenshot batches share the sampled pixels. Only the sequence number changes.
         internal Frame WithOrdinal(int ordinal)
         {
-            return Ms == ordinal ? this : new Frame(ordinal, Jpeg, Signature, Width, Height);
+            return Ms == ordinal ? this : new Frame(ordinal, Encoded, Signature, Width, Height, OriginalStamp);
+        }
+
+        // A guide only carries flattened images. Use their visible time labels but
+        // never use them for ordering or as playback timestamps.
+        internal Frame WithStamp(string value)
+        {
+            return new Frame(Ms,Encoded,Signature,Width,Height,value);
         }
 
         public BitmapImage View(int width)
         {
-            using (var stream = new MemoryStream(Jpeg, false))
+            using (var stream = new MemoryStream(Encoded, false))
             {
                 var image = new BitmapImage();
                 image.BeginInit();
@@ -168,7 +181,7 @@ namespace CueReplay
             lock (items)
             {
                 items.Enqueue(frame);
-                bytes += frame.Jpeg.Length;
+                bytes += frame.Encoded.Length;
                 Trim(frame.Ms);
             }
         }
@@ -177,7 +190,7 @@ namespace CueReplay
         {
             while (items.Count > 0 && (items.Count > MaximumFrames || bytes > MaximumBytes ||
                                       now - items.Peek().Ms > Duration))
-                bytes -= items.Dequeue().Jpeg.Length;
+                bytes -= items.Dequeue().Encoded.Length;
         }
 
         public Frame[] Snapshot(long now)
@@ -353,6 +366,7 @@ namespace CueReplay
 
         public string Stamp(int index)
         {
+            if (Imported && Frames[index].OriginalStamp!=null) return Frames[index].OriginalStamp;
             if (Imported) return "#" + (index + 1);
             if (Video) return TimeSpan.FromMilliseconds(Frames[index].Ms).ToString(@"mm\:ss\.ff");
             long ms = Math.Max(0, End - Frames[index].Ms);

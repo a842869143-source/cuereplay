@@ -31,7 +31,7 @@ namespace CueReplay
             Main.PreviewDragLeave += delegate { HideDrop(); };
             Main.PreviewDrop += DropMaterial;
             Main.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(IntakeKey), true);
-            Main.Closing += delegate { CancelIntake(); };
+            Main.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e) { if (!e.Cancel) CancelIntake(); };
         }
 
         private void CancelIntake()
@@ -61,7 +61,7 @@ namespace CueReplay
         {
             get
             {
-                if (capture != null || intake != null || (!board.Empty && !sample)) return true;
+                if (steps.Count > 0 || steps.Dirty(cover) || capture != null || intake != null || (!board.Empty && !sample)) return true;
                 if (!OriginalSelection) return true;
                 return answer.Text.Length > 0 && (!sample || answer.Text != Cue(prefs.Chinese));
             }
@@ -90,6 +90,9 @@ namespace CueReplay
             bool append = CanAppendPictures(incoming);
             var panel = new DialogBody();
             var box = Dialog(append ? T("Add pictures to this replay?", "把图片加到当前复盘？") : heading, panel, 514);
+            if (steps.Dirty(cover))
+                panel.Children.Add(Body(T("Replacing the board also clears your unsaved step guide.",
+                    "替换或清空复盘板也会移除尚未保存的步骤单。")));
             if (append)
             {
                 string count = (board.Frames.Length + incoming).ToString();
@@ -192,7 +195,7 @@ namespace CueReplay
             title.Children.Add(new TextBlock { Text = T("Drop to review", "松开鼠标，开始复盘"),
                 FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = UI.Brush("Harbor") });
             intro.Children.Add(title);
-            intro.Children.Add(new TextBlock { Text = T("One MP4 or up to 12 PNG or JPEG pictures", "一段 MP4 或最多 12 张 PNG、JPEG 图片"),
+            intro.Children.Add(new TextBlock { Text = T("One MP4, up to 12 PNG or JPEG images, or a CueReplay guide", "一段 MP4、最多 12 张 PNG 或 JPEG，或一份听招步骤单"),
                 Margin = new Thickness(0, 5, 0, 0), Foreground = UI.Brush("Muted"), TextAlignment = TextAlignment.Center });
             var backdrop = UI.Brush("Chrome").Clone();
             backdrop.Opacity = .935;
@@ -234,12 +237,15 @@ namespace CueReplay
             {
                 case IntakeIssue.TooMany: feedback = T("Choose up to 12 pictures at a time.", "一次最多可选 12 张图片。"); break;
                 case IntakeIssue.VideoAlone: feedback = T("Open one MP4 on its own.", "请单独导入一段 MP4。"); break;
+                case IntakeIssue.GuideAlone: feedback = T("Open one step guide at a time.", "请单独导入一份听招步骤单。"); break;
+                case IntakeIssue.GuideFormat: feedback = T("Use an original CueReplay step guide (.html) up to 56 MiB.",
+                    "请选择听招直接导出的步骤单网页（.html），最大 56 MiB。"); break;
                 case IntakeIssue.LocalOnly: feedback = T("File unavailable. Copy it to a local folder first.", "无法访问文件，请先将它复制到本机普通文件夹。"); break;
                 case IntakeIssue.Size: feedback = T("Check the PNG or JPEG. Limits are 32 MiB, 32 MP and 12,000 px per side.",
                     "请检查 PNG 或 JPEG。最大 32 MiB、3200 万像素，单边不超过 12000 像素。"); break;
                 case IntakeIssue.Clipboard: feedback = T("Copy a screenshot or local files. Paste text in the reply box.",
                     "请先复制截图或本机文件。粘贴文字请点回答框。"); break;
-                default: feedback = T("Open one local MP4 or up to 12 PNG or JPEG pictures.", "请选择一段本机 MP4 或最多 12 张 PNG、JPEG 图片。"); break;
+                default: feedback = T("Open one local MP4, up to 12 PNG or JPEG images, or one CueReplay guide.", "请打开一段本机 MP4、最多 12 张 PNG 或 JPEG，或一份听招步骤单。"); break;
             }
             Message(feedback, 10000);
         }
@@ -261,22 +267,30 @@ namespace CueReplay
         {
             var original = board;
             Frame[] frames;
+            GuideInput guide=null;
             using (var job = new CancellationTokenSource())
             {
                 intake = job;
-                Message(T("Opening pictures locally. Esc cancels.", "正在本机读取图片，按 Esc 取消。"));
+                Message(request.Guide ? T("Opening step guide. Esc cancels.","正在读取步骤单，按 Esc 取消。") :
+                    T("Opening pictures locally. Esc cancels.", "正在本机读取图片，按 Esc 取消。"));
                 try
                 {
                     // Always return control to the input handler, even if a small picture decodes immediately.
                     await Task.Yield();
-                    frames = await Task.Run(() => request.ReadPictures(job.Token), job.Token);
+                    if (request.Guide)
+                    {
+                        guide=await Task.Run(() => GuideInput.Read(request.Paths[0],job.Token),job.Token);
+                        frames=guide.Frames;
+                    }
+                    else frames = await Task.Run(() => request.ReadPictures(job.Token), job.Token);
                     if (job.IsCancellationRequested) return;
                 }
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex)
                 {
                     if (!job.IsCancellationRequested)
-                        IntakeError(ex is IOException && !(ex is InvalidDataException) ? IntakeIssue.LocalOnly : IntakeIssue.Size);
+                        IntakeError(ex is IOException && !(ex is InvalidDataException) ? IntakeIssue.LocalOnly :
+                            request.Guide ? IntakeIssue.GuideFormat : IntakeIssue.Size);
                     return;
                 }
                 finally { if (intake == job) intake = null; }
@@ -289,12 +303,26 @@ namespace CueReplay
             }
             popupUntil = 0;
             Status();
-            var choice = ConfirmChange(T("Replace this replay?", "替换当前复盘？"), T("Replace", "替换"), frames.Length);
+            var choice = ConfirmChange(T("Replace this replay?", "替换当前复盘？"), T("Replace", "替换"), guide==null ? frames.Length : 0);
+            if (guide!=null)
+            {
+                if (ApplyGuide(original,guide,choice)) ShowSteps(0);
+                return;
+            }
             if (!ApplyPictures(original, frames, choice)) return;
             Message(board.Frames.Length == 1
                 ? T("Paste or drop another picture to compare.", "再粘贴或拖入一张图片，就能对比两张图。")
                 : request.Count > 1 ? T("Pictures added in numeric filename order.", "本次图片已按文件名中的数字顺序导入。")
                 : T("Picture added. Select Compare to check the difference.", "已追加图片。点「对比」查看变化。"));
+        }
+
+        private bool ApplyGuide(Board original,GuideInput guide,Change choice)
+        {
+            if (choice!=Change.Replace || !ApplyPictures(original,guide.Frames,choice)) return false;
+            steps=guide.Steps;
+            steps.Saved(cover);
+            RefreshMarks();
+            return true;
         }
 
         private bool ApplyPictures(Board original, Frame[] frames, Change choice)
@@ -304,9 +332,15 @@ namespace CueReplay
             {
                 if (!CanAppendPictures(frames.Length)) return false;
                 int count = board.Frames.Length;
-                frames = board.Frames.Concat(frames.Select((frame, i) => frame.WithOrdinal(count + i))).ToArray();
+                var used=new System.Collections.Generic.HashSet<string>(Enumerable.Range(0,count).Select(board.Stamp));
+                int label=count;
+                frames = board.Frames.Concat(frames.Select((frame,i) => {
+                    var addition=frame.WithOrdinal(count+i);
+                    do { label++; } while (!used.Add("#"+label));
+                    return label==count+i+1 ? addition : addition.WithStamp("#"+label);
+                })).ToArray();
             }
-            Replace(new Board(frames, frames.Length - 1, true), false);
+            Replace(new Board(frames, frames.Length - 1, true), false, choice == Change.Append);
             return true;
         }
     }

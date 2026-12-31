@@ -30,6 +30,11 @@ const html = read('index.html')
   .replace("script-src 'self'", 'script-src ' + hash(js))
   .replace('<link rel="stylesheet" href="play.css">', () => '<style>' + css + '</style>')
   .replace('<script defer src="play.js"></script>', '')
+  .replace(/href="steps-(en|zh)\.html">[^<]+<svg/g, (_, lang) => {
+    const bytes = Buffer.from(read('steps-'+lang+'.html')).toString('base64');
+    const label = lang==='zh' ? '保存三步示例' : 'Save the three-step guide';
+    return 'download="CueReplay-Steps-'+lang+'.html" href="data:text/html;charset=utf-8;base64,'+bytes+'">'+label+'<svg';
+  })
   .replace(/"(art\/[a-zA-Z0-9-]+\.(png|jpg|webp))"/g, (_, file) => '"' + asset(file) + '"')
   .replace('</body>', () => '<script>' + js + '</script>\n</body>');
 if (/<(?:script|img)\b[^>]*?\bsrc="(?!data:)|<link .*?href="(?!data:)/i.test(html))

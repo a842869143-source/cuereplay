@@ -7,6 +7,7 @@
     <Border Background="{DynamicResource Chrome}" Padding="18,10" BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1">
       <DockPanel>
         <Button Name="Back" DockPanel.Dock="Right" Style="{DynamicResource Plain}"/>
+        <Button Name="Gif" DockPanel.Dock="Right" Style="{DynamicResource Soft}" Margin="0,0,10,0"/>
         <Button Name="ZoomArea" DockPanel.Dock="Right" Style="{DynamicResource Active}" Margin="0,0,10,0"/>
         <TextBlock Name="Heading" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
         <Border Style="{DynamicResource Line}" Margin="15,0"/>
@@ -15,14 +16,15 @@
     </Border>
     <Grid Grid.Row="1" Background="{DynamicResource Stage}">
       <Image Name="View" RenderOptions.BitmapScalingMode="HighQuality" Stretch="Uniform" Margin="0,7" Cursor="Hand"/>
-      <Border Background="#DE0B1220" HorizontalAlignment="Left" VerticalAlignment="Bottom" Padding="13,6" Margin="18" CornerRadius="6" IsHitTestVisible="False">
+      <TextBlock Name="Preparing" Foreground="{DynamicResource Light}" FontSize="15" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <Border Name="Position" Background="#DE0B1220" HorizontalAlignment="Left" VerticalAlignment="Bottom" Padding="13,6" Margin="18" CornerRadius="6" IsHitTestVisible="False">
         <StackPanel Orientation="Horizontal">
           <TextBlock Name="Number" Foreground="{StaticResource Amber}" FontFamily="{StaticResource Numbers}" FontWeight="SemiBold" Margin="0,0,14,0"/>
           <TextBlock Name="Stamp" Foreground="White" FontFamily="{StaticResource Numbers}"/>
         </StackPanel>
       </Border>
     </Grid>
-    <StackPanel Grid.Row="2" Margin="18,13,18,10">
+    <StackPanel Name="Timeline" Grid.Row="2" Margin="18,13,18,10">
       <Grid Name="Track" Height="67" Background="{DynamicResource Stage}" ClipToBounds="True" Cursor="Hand">
         <Canvas Name="Bars" Height="19" VerticalAlignment="Top" IsHitTestVisible="False"/>
         <UniformGrid Rows="1" Name="Samples" Margin="0,19,0,0" IsHitTestVisible="False"/>
@@ -41,9 +43,24 @@
                 VerticalAlignment="Center" Margin="0,0,12,0"/>
       </DockPanel>
     </StackPanel>
+    <StackPanel Name="GifOptions" Grid.Row="2" Visibility="Collapsed" Margin="18,10,18,10">
+      <DockPanel>
+        <TextBlock Name="GifRange" VerticalAlignment="Center" FontFamily="{StaticResource Numbers}" Foreground="{DynamicResource Muted}" FontSize="13"/>
+        <TextBlock Name="GifStatus" DockPanel.Dock="Right" Style="{DynamicResource Caption}" Margin="14,0,0,0"/>
+        <Slider Name="GifSeek" VerticalAlignment="Center" Margin="12,0,0,0" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True" LargeChange="1" SmallChange="1" TickFrequency="1"/>
+      </DockPanel>
+      <DockPanel Margin="0,8,0,0">
+        <TextBlock Name="Limit" Style="{DynamicResource Caption}" Margin="0,0,10,0"/>
+        <StackPanel Name="Sizes" Orientation="Horizontal" VerticalAlignment="Center"/>
+        <Border Style="{DynamicResource Line}" Margin="12,0"/>
+        <CheckBox Name="Skip" VerticalAlignment="Center" FontSize="13"/>
+        <TextBlock Name="Size" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      </DockPanel>
+    </StackPanel>
     <Border Grid.Row="3" Background="{DynamicResource Chrome}" Padding="18,12" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0">
       <DockPanel>
         <Button Name="Keep" DockPanel.Dock="Right" Style="{DynamicResource Primary}"/>
+        <Button Name="GifSave" DockPanel.Dock="Right" Style="{DynamicResource Primary}" Visibility="Collapsed"/>
         <Button Name="Previous" Style="{DynamicResource Nav}"/>
         <Button Name="Toggle" Style="{DynamicResource Control}" Margin="3,0" Padding="13,5"/>
         <Button Name="Next" Style="{DynamicResource Nav}"/>
